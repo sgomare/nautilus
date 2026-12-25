@@ -53,7 +53,10 @@ export default function DashboardPage() {
 
   return (
     <Shell>
-      <div className="container-page py-10">
+      {/* min-h keeps the site footer below the first screen (100vh minus the
+          sticky h-16 nav) even when the list is short - otherwise its top edge
+          peeks into the viewport and looks clipped. */}
+      <div className="container-page min-h-[calc(100vh-4rem)] py-10">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-navy-900">
