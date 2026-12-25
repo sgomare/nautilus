@@ -17,6 +17,8 @@ import { env, features } from '../config/env';
 import {
   assertCanAccess,
   createAssessment,
+  effectiveContent,
+  effectiveExecutiveContent,
   getAssessment,
   latestDetailedReport,
   latestExecutiveReport,
@@ -120,33 +122,55 @@ router.get(
     const executiveVisible =
       executive && (isStaff || executive.reviewStatus === 'approved') ? executive : null;
 
+    // Visible reports are projected (never the raw document): customers and
+    // staff alike only get the effective (AI + reviewer-edited) content plus
+    // delivery metadata - internal fields like download tokens, reviewer ids
+    // and usage stats stay server-side. Mirrors GET /:id/reports exactly.
     res.json({
       assessment,
       preliminary: preliminary ? { ...preliminary, rawResponse: undefined } : null,
-      detailed: detailedVisible
-        ? { ...detailedVisible, rawResponse: undefined }
-        : detailed
+      detailed: detailed
+        ? detailedVisible
           ? {
               id: detailed.id,
-              assessmentId: detailed.assessmentId,
               reviewStatus: detailed.reviewStatus,
-              approvedAt: detailed.approvedAt,
-              deliveredAt: detailed.deliveredAt,
+              content: effectiveContent(detailed),
+              reviewerNotes: detailed.reviewerNotes ?? null,
+              approvedAt: detailed.approvedAt ?? null,
+              deliveredAt: detailed.deliveredAt ?? null,
+              pdfAvailable: Boolean(detailed.pdfPath),
+              contentHidden: false,
+            }
+          : {
+              id: detailed.id,
+              reviewStatus: detailed.reviewStatus,
+              approvedAt: detailed.approvedAt ?? null,
+              deliveredAt: detailed.deliveredAt ?? null,
+              pdfAvailable: false,
               contentHidden: true,
             }
-          : null,
-      executive: executiveVisible
-        ? { ...executiveVisible, rawResponse: undefined }
-        : executive
+        : null,
+      executive: executive
+        ? executiveVisible
           ? {
               id: executive.id,
-              assessmentId: executive.assessmentId,
               reviewStatus: executive.reviewStatus,
-              approvedAt: executive.approvedAt,
-              deliveredAt: executive.deliveredAt,
+              content: effectiveExecutiveContent(executive),
+              reviewerNotes: executive.reviewerNotes ?? null,
+              approvedAt: executive.approvedAt ?? null,
+              deliveredAt: executive.deliveredAt ?? null,
+              pdfAvailable: Boolean(executive.pdfPath),
+              contentHidden: false,
+            }
+          : {
+              id: executive.id,
+              reviewStatus: executive.reviewStatus,
+              approvedAt: executive.approvedAt ?? null,
+              deliveredAt: executive.deliveredAt ?? null,
+              pdfAvailable: false,
               contentHidden: true,
             }
-          : null,
+        : null,
     });
   })
 );

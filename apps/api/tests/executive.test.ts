@@ -168,7 +168,7 @@ describe('Executive report workflow', () => {
     // Customer now sees the executive content.
     const bundle = await authed(app, customer.token).get(`/api/assessments/${assessmentId}`);
     const body = bundle.body as { executive: { contentHidden?: boolean; content: { headline: string } } | null };
-    expect(body.executive!.contentHidden).toBeUndefined();
+    expect(body.executive!.contentHidden).toBe(false);
     expect(body.executive!.content.headline).toBe(mockExecutiveOutput().headline);
 
     // Tokenized public download works for executive report ids.
@@ -176,6 +176,13 @@ describe('Executive report workflow', () => {
       .get(`/api/public/reports/${reportId}/download?token=${report.downloadToken as string}`);
     expect(download.status).toBe(200);
     expect(download.headers['content-type']).toContain('application/pdf');
+
+    // The delivery email links to the assessment id (the report page resolves
+    // ?id= as the assessment id), not the report document id.
+    const delivery = sentEmails.find((e) => e.subject.includes('approved report is ready'));
+    expect(delivery).toBeDefined();
+    expect(delivery!.html).toContain(`/report?id=${assessmentId}`);
+    expect(delivery!.html).not.toContain(`/report?id=${reportId}`);
   });
 
   it('refuses to approve an incomplete executive report', async () => {
@@ -287,6 +294,67 @@ describe('Executive report workflow', () => {
 
     const assessmentSnap = await fakeDb.collection('assessments').doc(assessmentId).get();
     expect((assessmentSnap.data() as { status: string }).status).toBe('Pending Human Review');
+  });
+
+  it('refuses to approve an executive report while the assessment is in Changes Requested', async () => {
+    const customer = await createUser('exec-cr@nautilus.test');
+    const admin = await createUser('exec-cr-admin@nautilus.test', { role: 'administrator' });
+    const assessmentId = await seedAssessment({
+      userId: customer.uid,
+      status: 'Changes Requested',
+      purchasedTier: 'executive',
+    });
+    const reportId = await seedPendingExecutiveReport(assessmentId);
+    const app = createApp();
+
+    const res = await authed(app, admin.token).post(`/api/admin/executive-reports/${reportId}/approve`);
+    expect(res.status).toBe(409);
+
+    // The report must not have been mutated: no approval, no PDF, no token.
+    const reportSnap = await fakeDb.collection('executiveReports').doc(reportId).get();
+    const report = reportSnap.data() as Record<string, unknown>;
+    expect(report.reviewStatus).toBe('pending');
+    expect(report.pdfPath).toBeNull();
+    expect(report.downloadToken).toBeNull();
+
+    // The assessment is untouched and can still be resumed.
+    const assessmentSnap = await fakeDb.collection('assessments').doc(assessmentId).get();
+    expect((assessmentSnap.data() as { status: string }).status).toBe('Changes Requested');
+  });
+
+  it('serves reviewer-edited executive content in the customer bundle (no internal leaks)', async () => {
+    const customer = await createUser('exec-eff@nautilus.test');
+    const reviewer = await createUser('exec-eff-rev@nautilus.test', { role: 'reviewer' });
+    const assessmentId = await seedAssessment({
+      userId: customer.uid,
+      status: 'Pending Human Review',
+      purchasedTier: 'executive',
+    });
+    const reportId = await seedPendingExecutiveReport(assessmentId);
+    const app = createApp();
+
+    const edit = await authed(app, reviewer.token)
+      .patch(`/api/admin/executive-reports/${reportId}`)
+      .send({
+        content: {
+          headline: 'Expert-validated verdict: proceed with the pilot and fund the rollout.',
+        },
+        comment: 'Headline updated after validation.',
+      });
+    expect(edit.status).toBe(200);
+
+    const approve = await authed(app, reviewer.token).post(`/api/admin/executive-reports/${reportId}/approve`);
+    expect(approve.status).toBe(200);
+
+    const bundle = await authed(createApp(), customer.token).get(`/api/assessments/${assessmentId}`);
+    const body = bundle.body as {
+      executive: { content: { headline: string }; downloadToken?: string; reviewerId?: string } | null;
+    };
+    // The bundle merges reviewer edits (same as the /reports endpoint).
+    expect(body.executive!.content.headline).toContain('Expert-validated verdict');
+    // Internal fields never leak through the customer bundle.
+    expect(body.executive!.downloadToken).toBeUndefined();
+    expect(body.executive!.reviewerId).toBeUndefined();
   });
 
   it('admin bundle includes executiveReports and the pricing config includes the executive tier', async () => {

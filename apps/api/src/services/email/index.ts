@@ -146,15 +146,15 @@ export const templates = {
     };
   },
 
-  paymentConfirmed(title: string, tierName: string, amount: string): EmailPayload {
+  paymentConfirmed(title: string, assessmentId: string, tierName: string, amount: string): EmailPayload {
     return {
       to: '',
       subject: `Payment confirmed - ${tierName}`,
       html: layout(
         'Payment confirmed',
         `${p(`Thank you! We received your payment of <strong>${amount}</strong> for the <strong>${tierName}</strong> covering "<strong>${title}</strong>".`)}
-         ${p('Your detailed assessment is now being generated and will then be reviewed by a human expert before delivery. We will email you when the final report is approved and delivered.')}
-         ${button(`${env.PUBLIC_APP_URL}/assessment?id=`, 'Track Progress')}`
+         ${p('Your assessment is now being generated and will then be reviewed by a human expert before delivery. We will email you when the final report is approved and delivered.')}
+         ${button(`${env.PUBLIC_APP_URL}/assessment?id=${assessmentId}`, 'Track Progress')}`
       ),
     };
   },
@@ -172,7 +172,7 @@ export const templates = {
     };
   },
 
-  changesRequested(title: string, message: string): EmailPayload {
+  changesRequested(title: string, assessmentId: string, message: string): EmailPayload {
     return {
       to: '',
       subject: `Additional information needed: ${title}`,
@@ -180,14 +180,16 @@ export const templates = {
         'We need a little more information',
         `${p(`A reviewer has requested additional information for "<strong>${title}</strong>" before your report can be finalized:`)}
          <blockquote style="margin:16px 0;padding:12px 16px;background:${BRAND.light};border-left:3px solid ${BRAND.blue};font-size:14px;color:${BRAND.navy};">${message}</blockquote>
-         ${button(`${env.PUBLIC_APP_URL}/assessment?id=`, 'Open Assessment')}
+         ${button(`${env.PUBLIC_APP_URL}/assessment?id=${assessmentId}`, 'Open Assessment')}
          ${p('You can reply to this email with the requested information as well.')}`
       ),
     };
   },
 
-  finalReport(title: string, reportId: string, token: string, tierName: string): EmailPayload {
-    const url = `${env.PUBLIC_APP_URL}/report?id=${reportId}&token=${encodeURIComponent(token)}`;
+  finalReport(title: string, assessmentId: string, token: string, tierName: string): EmailPayload {
+    // The link points at the assessment (not the report document): the report
+    // page resolves ?id= as the assessment id and ?token= unlocks the download.
+    const url = `${env.PUBLIC_APP_URL}/report?id=${assessmentId}&token=${encodeURIComponent(token)}`;
     return {
       to: '',
       subject: `Your approved report is ready: ${title}`,

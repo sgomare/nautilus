@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import {
   ASSESSMENT_STATUSES,
   AUDIT_ACTIONS,
+  canTransition,
   type Assessment,
   type AssessmentStatus,
   type AssessmentSummary,
@@ -70,7 +71,7 @@ async function getUserEmail(uid: string): Promise<string> {
 router.get(
   '/overview',
   asyncHandler(async (_req, res) => {
-    const [usersCount, assessmentsCount, paidCount, revenueSnap, queueCount, executiveQueueCount, deliveredCount] = await Promise.all([
+    const [usersCount, assessmentsCount, paidCount, revenueSnap, queueCount, executiveQueueCount, deliveredCount, executiveDeliveredCount] = await Promise.all([
       db().collection('users').count().get(),
       db().collection('assessments').count().get(),
       db()
@@ -98,6 +99,7 @@ router.get(
         .count()
         .get(),
       db().collection('detailedReports').where('deliveredAt', '>=', '0').count().get(),
+      db().collection('executiveReports').where('deliveredAt', '>=', '0').count().get(),
     ]);
 
     const revenueUsd = revenueSnap.docs.reduce((sum, d) => {
@@ -113,7 +115,7 @@ router.get(
         paidAssessments: paidCount.data().count,
         revenueUsd,
         reportsAwaitingReview: queueCount.data().count + executiveQueueCount.data().count,
-        reportsDelivered: deliveredCount.data().count,
+        reportsDelivered: deliveredCount.data().count + executiveDeliveredCount.data().count,
       },
     });
   })
@@ -307,6 +309,16 @@ router.post(
       throw ApiError.conflict('This report has already been approved.');
     }
 
+    // Fail BEFORE any mutation: approving transitions the assessment to
+    // 'Approved', which is only valid from certain statuses (e.g. not from
+    // 'Changes Requested'). Mutating first would leave the report approved
+    // while the assessment stays stuck.
+    if (!canTransition(assessment.status, 'Approved')) {
+      throw ApiError.conflict(
+        `Cannot approve while the assessment is "${assessment.status}" - resume the report first if changes were requested.`
+      );
+    }
+
     const content = effectiveContent(report);
     if (!content.executiveSummary || content.executiveSummary.trim().length < 20) {
       throw ApiError.unprocessable('Report content is incomplete - the executive summary must be filled in before approval.');
@@ -372,7 +384,7 @@ router.post(
     const customerEmail = await getUserEmail(assessment.userId);
     if (customerEmail) {
       const result = await sendEmail({
-        ...templates.finalReport(assessment.title, report.id, downloadToken, tierName),
+        ...templates.finalReport(assessment.title, assessment.id, downloadToken, tierName),
         to: customerEmail,
       });
       if (result.sent) {
@@ -437,7 +449,7 @@ router.post(
     const customerEmail = await getUserEmail(assessment.userId);
     if (customerEmail) {
       await sendEmail({
-        ...templates.changesRequested(assessment.title, message),
+        ...templates.changesRequested(assessment.title, assessment.id, message),
         to: customerEmail,
       });
     }
@@ -639,6 +651,16 @@ router.post(
       throw ApiError.conflict('This report has already been approved.');
     }
 
+    // Fail BEFORE any mutation: approving transitions the assessment to
+    // 'Approved', which is only valid from certain statuses (e.g. not from
+    // 'Changes Requested'). Mutating first would leave the report approved
+    // while the assessment stays stuck.
+    if (!canTransition(assessment.status, 'Approved')) {
+      throw ApiError.conflict(
+        `Cannot approve while the assessment is "${assessment.status}" - resume the report first if changes were requested.`
+      );
+    }
+
     const content = effectiveExecutiveContent(report);
     if (!content.headline || content.headline.trim().length < 10) {
       throw ApiError.unprocessable('Report content is incomplete - the headline must be filled in before approval.');
@@ -708,7 +730,7 @@ router.post(
     const customerEmail = await getUserEmail(assessment.userId);
     if (customerEmail) {
       const result = await sendEmail({
-        ...templates.finalReport(assessment.title, report.id, downloadToken, tierName),
+        ...templates.finalReport(assessment.title, assessment.id, downloadToken, tierName),
         to: customerEmail,
       });
       if (result.sent) {
@@ -774,7 +796,7 @@ router.post(
     const customerEmail = await getUserEmail(assessment.userId);
     if (customerEmail) {
       await sendEmail({
-        ...templates.changesRequested(assessment.title, message),
+        ...templates.changesRequested(assessment.title, assessment.id, message),
         to: customerEmail,
       });
     }

@@ -99,7 +99,10 @@ describe('Human review & approval workflow', () => {
     const finalEmail = sentEmails.find((e) => e.subject.includes('approved report'));
     expect(finalEmail).toBeDefined();
     expect(finalEmail!.to).toContain('customer@nautilus.test');
-    expect(finalEmail!.html).toContain(`/report?id=${reportId}`);
+    // The link points at the assessment (the report page resolves ?id= as the
+    // assessment id), not the report document id.
+    expect(finalEmail!.html).toContain(`/report?id=${assessmentId}`);
+    expect(finalEmail!.html).not.toContain(`/report?id=${reportId}`);
     expect(finalEmail!.html).toContain('token=');
 
     // Audit trail contains the full sequence.

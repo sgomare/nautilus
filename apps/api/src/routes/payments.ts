@@ -91,7 +91,12 @@ async function markPaidAndTrigger(payment: Payment, opts: { simulated: boolean; 
   const email = userSnap.exists ? (userSnap.data() as { email?: string }).email : undefined;
   if (email) {
     await sendEmail({
-      ...templates.paymentConfirmed(assessment.title, tierName, `$${payment.amount} ${payment.currency.toUpperCase()}`),
+      ...templates.paymentConfirmed(
+        assessment.title,
+        assessment.id,
+        tierName,
+        `$${payment.amount} ${payment.currency.toUpperCase()}`
+      ),
       to: email,
     });
   }
