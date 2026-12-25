@@ -21,7 +21,7 @@ import {
   type User,
 } from 'firebase/auth';
 import type { UserProfile, UserRole } from '@nautilus/shared';
-import { firebaseAuth, FIREBASE_SETUP_HINT } from './firebase';
+import { firebaseAuth, isFirebaseConfigured, FIREBASE_SETUP_HINT } from './firebase';
 import { api } from './api';
 
 interface AuthContextValue {
@@ -136,7 +136,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     profile,
     loading,
-    configured: Boolean(firebaseAuth),
+    // Env-based signal, not Boolean(firebaseAuth): firebaseAuth is only
+    // initialized in the browser, so the auth-object check would render
+    // "not configured" during SSR (and hydrate-mismatch). The env check is
+    // identical server and client; on the client, configured=true implies
+    // firebaseAuth is set (module init in lib/firebase.ts).
+    configured: isFirebaseConfigured,
     signUp,
     signIn,
     signInWithGoogle,
