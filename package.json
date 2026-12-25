@@ -1,0 +1,26 @@
+{
+  "name": "nautilus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nautilus — AI Architecture & ROI Assessment Platform",
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build --workspace @nautilus/shared && npm run build --workspace @nautilus/api && npm run build --workspace @nautilus/web",
+    "build:shared": "npm run build --workspace @nautilus/shared",
+    "build:api": "npm run build --workspace @nautilus/api",
+    "build:web": "npm run build --workspace @nautilus/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace @nautilus/api",
+    "dev:api": "npm run dev --workspace @nautilus/api",
+    "dev:web": "npm run dev --workspace @nautilus/web",
+    "init:db": "npm run init:db --workspace @nautilus/api",
+    "lint": "npm run lint --workspaces --if-present"
+  }
+}

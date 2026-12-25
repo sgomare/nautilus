@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// ==============================================================================
+// Nautilus Firestore security rules
+// ------------------------------------------------------------------------------
+// Design: ALL writes go through the backend API (Firebase Admin SDK, which
+// bypasses these rules). The browser only ever READS its own data. This gives
+// a strong default-deny posture for a platform handling confidential
+// architecture diagrams.
+// ==============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      return signedIn() &&
+        (userDoc().role == 'administrator' || userDoc().role == 'reviewer');
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // Ownership of a child document that references an assessment.
+    function ownsAssessment(assessmentId) {
+      return signedIn() &&
+        get(/databases/$(database)/documents/assessments/$(assessmentId)).data.userId == request.auth.uid;
+    }
+
+    // --- Users -----------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isStaff();
+      allow write: if false; // created/managed exclusively by the backend
+    }
+
+    // --- Assessments -------------------------------------------------------------
+    match /assessments/{assessmentId} {
+      allow read: if ownsAssessment(assessmentId) || isStaff();
+      allow write: if false;
+    }
+
+    // --- Preliminary reports (free tier) ------------------------------------------
+    match /preliminaryReports/{reportId} {
+      allow read: if isStaff() ||
+        (signedIn() &&
+          get(/databases/$(database)/documents/assessments/$(resource.data.assessmentId)).data.userId == request.auth.uid &&
+          resource.data.assessmentId != null);
+      allow write: if false;
+    }
+
+    // --- Detailed reports (paid) ----------------------------------------------------
+    // Customers may only read content once a human reviewer has approved it.
+    match /detailedReports/{reportId} {
+      allow read: if isStaff() ||
+        (signedIn() &&
+          resource.data.reviewStatus == 'approved' &&
+          get(/databases/$(database)/documents/assessments/$(resource.data.assessmentId)).data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // --- Payments ----------------------------------------------------------------------
+    match /payments/{paymentId} {
+      allow read: if isStaff() || ownsAssessment(resource.data.assessmentId);
+      allow write: if false;
+    }
+
+    // --- Audit log ------------------------------------------------------------------------
+    match /auditLogs/{logId} {
+      allow read: if isStaff() || ownsAssessment(resource.data.assessmentId);
+      allow write: if false;
+    }
+
+    // --- App configuration (pricing etc.) ---------------------------------------------------
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Default deny for anything not matched above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

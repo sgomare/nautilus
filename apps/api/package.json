@@ -1,0 +1,42 @@
+{
+  "name": "@nautilus/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nautilus backend — Express API (auth, assessments, AI, payments, review, PDF, email)",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "init:db": "tsx scripts/init-db.ts"
+  },
+  "dependencies": {
+    "@nautilus/shared": "*",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "express-rate-limit": "^7.4.1",
+    "firebase-admin": "^12.6.0",
+    "helmet": "^7.2.0",
+    "morgan": "^1.10.0",
+    "pdfkit": "^0.15.1",
+    "resend": "^4.0.1",
+    "stripe": "^16.12.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/morgan": "^1.9.9",
+    "@types/node": "^22.7.5",
+    "@types/pdfkit": "^0.13.9",
+    "@types/supertest": "^6.0.2",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}
