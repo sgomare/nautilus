@@ -15,7 +15,7 @@ export function PricingCards({ ctaHref = '/register', compact = false }: { ctaHr
 
   useEffect(() => {
     api
-      .get<{ pricing: PricingConfig }>('/api/pricing')
+      .getPublic<{ pricing: PricingConfig }>('/api/pricing')
       .then((d) => setPricing(d.pricing))
       .catch((e) => setError(e.message));
   }, []);
@@ -37,7 +37,7 @@ export function PricingCards({ ctaHref = '/register', compact = false }: { ctaHr
         return (
           <div
             key={key}
-            className={`card relative flex flex-col p-6 ${
+            className={`card relative flex flex-col p-5 ${
               featured ? 'border-blue-600 shadow-card-lg ring-1 ring-blue-600' : ''
             }`}
           >
@@ -47,20 +47,20 @@ export function PricingCards({ ctaHref = '/register', compact = false }: { ctaHr
               </span>
             )}
             <h3 className="text-base font-bold text-navy-900">{tier.name}</h3>
-            <p className="mt-2 text-3xl font-bold text-navy-900">
+            <p className="mt-1.5 text-2xl font-bold text-navy-900">
               {tier.priceUsd === 0 ? 'Free' : formatUsd(tier.priceUsd)}
               {tier.priceUsd > 0 && <span className="text-sm font-medium text-slate-500"> / report</span>}
             </p>
-            <p className="mt-3 flex-1 text-sm text-slate-600">{tier.description}</p>
-            <ul className="mt-4 space-y-2">
+            <p className="mt-1.5 flex-1 text-xs leading-snug text-slate-600">{tier.description}</p>
+            <ul className="mt-2 space-y-1">
               {tier.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
+                <li key={f} className="flex items-start gap-2 text-xs leading-snug text-slate-700">
                   <span className="mt-0.5 text-green-600">✓</span>
                   <span>{f}</span>
                 </li>
               ))}
             </ul>
-            <Link href={ctaHref} className={`mt-6 w-full ${featured ? 'btn-primary' : 'btn-secondary'}`}>
+            <Link href={ctaHref} className={`mt-3 w-full ${featured ? 'btn-primary' : 'btn-secondary'}`}>
               {key === 'free' ? 'Start free assessment' : `Get ${tier.name}`}
             </Link>
           </div>

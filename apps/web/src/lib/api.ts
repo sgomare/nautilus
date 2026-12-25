@@ -152,6 +152,9 @@ export async function apiDownloadRaw(path: string, signal?: AbortSignal): Promis
 
 export const api = {
   get: <T = Record<string, unknown>>(path: string, signal?: AbortSignal) => apiFetch<T>(path, { signal }),
+  /** GET a public endpoint - no auth header is attached (e.g. /api/pricing, /api/health). */
+  getPublic: <T = Record<string, unknown>>(path: string, signal?: AbortSignal) =>
+    apiFetch<T>(path, { auth: false, signal }),
   post: <T = Record<string, unknown>>(path: string, body?: unknown) => apiFetch<T>(path, { method: 'POST', body }),
   patch: <T = Record<string, unknown>>(path: string, body?: unknown) => apiFetch<T>(path, { method: 'PATCH', body }),
   put: <T = Record<string, unknown>>(path: string, body?: unknown) => apiFetch<T>(path, { method: 'PUT', body }),

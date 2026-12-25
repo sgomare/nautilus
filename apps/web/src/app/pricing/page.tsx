@@ -38,17 +38,17 @@ export default function PricingPage() {
 
   return (
     <Shell>
-      <section className="bg-gradient-to-b from-navy-950 to-navy-900 py-16 text-center text-white">
+      <section className="bg-gradient-to-b from-navy-950 to-navy-900 py-5 text-center text-white sm:py-8">
         <div className="container-page">
           <h1 className="text-3xl font-bold sm:text-4xl">Simple, transparent pricing</h1>
-          <p className="mx-auto mt-3 max-w-2xl text-navy-100">
+          <p className="mx-auto mt-2 max-w-2xl text-navy-100">
             Start with a free AI assessment. Upgrade only if it convinces you - and every paid report is validated by a
             human expert before delivery.
           </p>
         </div>
       </section>
 
-      <section className="container-page py-16">
+      <section className="container-page py-4 sm:py-6">
         <PricingCards ctaHref={ctaHref} />
       </section>
 
