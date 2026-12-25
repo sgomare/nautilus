@@ -10,6 +10,13 @@ import { Alert, Spinner } from './ui';
 /** Purchasable report tiers (the free tier is not part of this upsell). */
 type PurchasableTier = 'detailed' | 'executive' | 'expert';
 
+/** Report naming used in the post-purchase notice, per tier. */
+const REPORT_LABEL: Record<PurchasableTier, string> = {
+  detailed: 'detailed report',
+  executive: 'executive report',
+  expert: 'expert-reviewed report',
+};
+
 interface UpgradePanelProps {
   assessmentId: string;
   pricing: PricingConfig | null;
@@ -17,7 +24,7 @@ interface UpgradePanelProps {
 }
 
 /**
- * "Unlock Your Detailed Architecture & ROI Report" upsell section shown on the
+ * "Unlock Your Architecture & ROI Assessment" upsell section shown on the
  * preliminary results page. Handles Stripe checkout redirect and dev-mode
  * simulated payments.
  */
@@ -47,7 +54,7 @@ export function UpgradePanel({ assessmentId, pricing, onCompleted }: UpgradePane
       if (res.simulated && res.paymentId) {
         setNotice('Development mode: Stripe is not configured. Completing simulated payment…');
         await api.post(`/api/payments/${res.paymentId}/simulate`);
-        setNotice('Simulated payment completed. Generating your detailed report…');
+        setNotice(`Simulated payment completed. Generating your ${REPORT_LABEL[tier]}…`);
         onCompleted();
         return;
       }
@@ -68,7 +75,7 @@ export function UpgradePanel({ assessmentId, pricing, onCompleted }: UpgradePane
   return (
     <section className="card overflow-hidden border-navy-200">
       <div className="bg-navy-900 px-6 py-5 text-white">
-        <h2 className="text-lg font-bold">Unlock Your Detailed Architecture &amp; ROI Report</h2>
+        <h2 className="text-lg font-bold">Unlock Your Architecture &amp; ROI Assessment</h2>
         <p className="mt-1 text-sm text-navy-100">
           Go beyond the preliminary snapshot with a full technical and financial assessment.
         </p>

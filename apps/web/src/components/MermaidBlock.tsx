@@ -31,7 +31,8 @@ export function MermaidBlock({ source }: { source: string }) {
     void (async () => {
       try {
         const mermaid = (await import('mermaid')).default;
-        mermaid.initialize({ startOnLoad: false, securityLevel: 'loose', theme: 'neutral' });
+        // 'strict' sanitizes diagram labels, so markup from untrusted input cannot execute.
+        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral' });
         const { svg } = await mermaid.render(diagramId, source);
         if (cancelled) return;
         container.innerHTML = svg;
