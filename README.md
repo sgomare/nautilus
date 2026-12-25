@@ -41,9 +41,10 @@ Nautilus is a full-stack B2B SaaS MVP that turns uploaded architecture diagrams 
 
 Key design decisions:
 
-- **All writes go through the backend.** The API uses the Firebase Admin SDK (server-only privileged credentials) for every Firestore and Storage mutation. Clients are read-only under the Firestore/Storage security rules: browsers read their own data and upload diagrams into their own Storage folder; report PDFs are never browser-readable.
+- **All writes go through the backend.** The API uses the Firebase Admin SDK (server-only privileged credentials) for every Firestore mutation, and a pluggable **file-storage driver** for diagrams/PDFs. Clients never get privileged access: in `firebase` mode browsers upload diagrams into their own Storage folder and read report PDFs only via the backend; in `local` mode every file goes through authenticated API endpoints.
 - **AI calls are server-only.** The Gemini API key never reaches the client; analysis runs inside the API process.
 - **Works on the Firebase Spark plan — no Cloud Functions.** Long-running work (AI analysis, PDF generation, email delivery) runs in-process via a sequential job queue in `apps/api/src/services/jobs.ts`, which serializes jobs to avoid hammering the AI provider.
+- **File storage is driver-based (`STORAGE_DRIVER`).** Since February 2026 Cloud Storage for Firebase requires the paid **Blaze** plan, so Nautilus supports two drivers: `firebase` (Cloud Storage for Firebase, default — requires Blaze) and `local` (files on the API host's disk under `LOCAL_UPLOAD_DIR`, served via authenticated endpoints — keeps the whole platform on the free Spark plan). See "Known limitations" for the persistence caveat.
 
 ---
 
@@ -114,7 +115,8 @@ nautilus/
 ## Prerequisites
 
 - **Node.js ≥ 20** (on this machine, Node lives at `~/.tools/node/bin` — make sure it is on your `PATH`).
-- A **Firebase project** (Auth + Firestore + Storage) — required.
+- A **Firebase project** (Auth + Firestore; Cloud Storage only if `STORAGE_DRIVER=firebase`) — required.
+- **Cloud Storage for Firebase** — only needed for the `firebase` storage driver (the default). Note: since **February 2026** this service requires the paid **Blaze** plan (no-cost usage tiers still apply). Setting `STORAGE_DRIVER=local` keeps the platform entirely on the free Spark plan.
 - A **Stripe account** — optional in development (`SIMULATE_PAYMENTS=true` covers the paid workflow without keys).
 - A **Resend account** — optional in development (email delivery is skipped without `RESEND_API_KEY`).
 - A **Gemini API key** — optional; set `AI_MOCK=true` to run the full pipeline on deterministic fixtures instead.
@@ -154,12 +156,14 @@ nautilus/
 
 3. **Create the Firebase project**
 
-   In the Firebase console: enable **Email/Password** and **Google** sign-in providers, create a **Firestore** database, and create a **Cloud Storage** bucket.
+   In the Firebase console: enable **Email/Password** and **Google** sign-in providers and create a **Firestore** database. A **Cloud Storage** bucket is only needed for `STORAGE_DRIVER=firebase` (which requires the paid Blaze plan since Feb 2026); the `local` driver (`STORAGE_DRIVER=local`) needs no bucket.
 
 4. **Deploy security rules and indexes**
 
    ```bash
-   firebase deploy --only firestore,storage
+   firebase deploy --only firestore
+   # only if using STORAGE_DRIVER=firebase (requires Blaze):
+   # firebase deploy --only storage
    ```
 
 5. **Seed the database** (pricing config + staff roles)
@@ -239,7 +243,7 @@ Deploy checklist:
 - **Firebase ID token verification on every API route** — the API verifies the caller's token with the Admin SDK; no trusted identity is ever taken from request bodies.
 - **RBAC** — three roles (`customer`, `administrator`, `reviewer`); admin routes require the `administrator` role, review actions allow `reviewer`.
 - **Firestore rules: client read-only** — all writes happen through the backend (Admin SDK bypasses rules); browsers read only their own documents, with owner/scoped reads for staff.
-- **Private Storage** — report PDFs are never directly readable/writable from the browser; diagram viewing goes through short-lived signed URLs (10 minutes) issued by the API.
+- **Private file storage** — report PDFs are never directly readable/writable from the browser. With `STORAGE_DRIVER=firebase`, diagram viewing goes through short-lived signed URLs (10 minutes) issued by the API; with `STORAGE_DRIVER=local`, every file read goes through authenticated API endpoints (owner/staff checks enforced server-side).
 - **Server-side payment verification** — webhook handlers re-check amount and currency against the stored order before marking a payment paid.
 - **Webhook signature verification** — Stripe events are rejected unless the signature validates against `STRIPE_WEBHOOK_SECRET`.
 - **Rate limiting** — global limiter plus stricter limiters for AI analysis and checkout endpoints.
@@ -257,6 +261,7 @@ Deploy checklist:
 - **Single-instance requirement.** Because jobs run in-process, run exactly one API instance (or accept duplicate/lost work with multiple replicas).
 - **No email delivery without `RESEND_API_KEY`.** Approval and delivery steps complete, but outbound email is skipped when Resend is not configured.
 - **Simulated payments are dev-only.** `SIMULATE_PAYMENTS=true` is rejected at startup in production; real revenue requires Stripe keys and a configured webhook.
+- **Cloud Storage for Firebase requires Blaze (since Feb 2026).** The `local` storage driver (`STORAGE_DRIVER=local`) keeps the platform on the free Spark plan, but it stores diagrams/PDFs on the API host's disk under `LOCAL_UPLOAD_DIR`. **On hosted platforms you must attach a persistent volume** (Render/Rail/Fly disks, a VM directory, etc.) — ephemeral containers lose uploads on restart/redeploy. Back up that directory or migrate to the `firebase` driver for multi-instance deployments.
 - **Static frontend.** The web app is a static export (no server-side rendering), so page-level personalization is handled client-side via Firebase Auth and API calls.
 
 ---
@@ -271,7 +276,7 @@ All endpoints are served under the `/api` prefix. Authenticated routes require a
 |---|---|---|
 | GET | `/api/health` | Liveness probe and service metadata. |
 | GET | `/api/pricing` | Current tier pricing (public marketing page). |
-| GET | `/api/config` | Public app configuration (e.g. app URL). |
+| GET | `/api/config` | Public app configuration (app URL, `storageDriver`). |
 | GET | `/api/public/reports/:id/download` | Download a report PDF via tokenized email link. |
 
 ### Users
@@ -290,7 +295,9 @@ All endpoints are served under the `/api` prefix. Authenticated routes require a
 | GET | `/api/assessments` | List the caller's assessments (admins see all). |
 | POST | `/api/assessments` | Create a draft assessment. |
 | GET | `/api/assessments/:id` | Assessment detail with status and reports. |
-| PATCH | `/api/assessments/:id/file` | Attach the architecture diagram file. |
+| PATCH | `/api/assessments/:id/file` | Attach the architecture diagram file (Firebase-driver flow: client already uploaded to Storage). |
+| POST | `/api/assessments/:id/file/upload` | Upload the diagram through the API (raw body; `local` storage driver only). |
+| GET | `/api/assessments/:id/file` | Stream the attached diagram (owner/staff; both drivers). |
 | PATCH | `/api/assessments/:id/context` | Save questionnaire context answers. |
 | POST | `/api/assessments/:id/submit` | Submit for AI analysis. |
 | POST | `/api/assessments/:id/analyze/retry` | Retry a failed analysis. |
@@ -320,7 +327,7 @@ All endpoints are served under the `/api` prefix. Authenticated routes require a
 | GET | `/api/admin/overview` | Dashboard metrics. |
 | GET | `/api/admin/assessments` | List/filter all assessments. |
 | GET | `/api/admin/assessments/:id` | Full assessment detail for review. |
-| GET | `/api/admin/assessments/:id/file-url` | Signed URL to view the uploaded diagram. |
+| GET | `/api/admin/assessments/:id/file-url` | Signed URL to view the uploaded diagram (`url: null` with the `local` driver — use `/api/assessments/:id/file`). |
 | PATCH | `/api/admin/reports/:id` | Update report content/notes. |
 | POST | `/api/admin/reports/:id/approve` | Approve → generate PDF → deliver. |
 | POST | `/api/admin/reports/:id/request-changes` | Send report back for changes. |

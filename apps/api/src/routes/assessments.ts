@@ -1,5 +1,6 @@
-import { Router } from 'express';
+import express, { type RequestHandler, Router } from 'express';
 import {
+  ALLOWED_UPLOAD_TYPES,
   attachFileSchema,
   businessContextSchema,
   createAssessmentSchema,
@@ -12,6 +13,7 @@ import { aiRateLimit } from '../middleware/rateLimit';
 import { asyncHandler } from '../utils/asyncHandler';
 import { ApiError } from '../utils/errors';
 import { db } from '../lib/firebase';
+import { env, features } from '../config/env';
 import {
   assertCanAccess,
   createAssessment,
@@ -22,7 +24,7 @@ import {
   submitAssessment,
   transitionAssessment,
 } from '../services/assessments';
-import { verifyUploadedFile, deleteFiles } from '../services/storage';
+import { deleteFiles, downloadFile, saveUpload, verifyUploadedFile } from '../services/storage';
 import { AUDIT_ACTIONS } from '@nautilus/shared';
 import { logAudit } from '../services/audit';
 import { enqueueJob } from '../services/jobs';
@@ -156,6 +158,12 @@ router.patch(
       .collection('assessments')
       .doc(assessment.id)
       .update({ file, updatedAt: new Date().toISOString() });
+    // Best effort: remove the previously attached diagram — otherwise
+    // re-attaching accumulates orphaned files forever (especially with the
+    // local driver, where the disk is the whole point).
+    if (assessment.file && assessment.file.path !== file.path) {
+      await deleteFiles([assessment.file.path]);
+    }
     await logAudit({
       assessmentId: assessment.id,
       actorId: req.user!.uid,
@@ -167,6 +175,151 @@ router.patch(
 
     const updated = await getAssessment(assessment.id);
     res.json({ assessment: updated });
+  })
+);
+
+// ---------------------------------------------------------------------------
+// POST /api/assessments/:id/file/upload — direct upload to the local driver
+// ---------------------------------------------------------------------------
+// The client POSTs the raw file bytes straight to the API (no signed-URL /
+// client-side resumable upload flow):
+//   Content-Type: the file's MIME type (image/png | image/jpeg | application/pdf)
+//   X-File-Name:  the original file name
+//   Body:         raw bytes, at most MAX_UPLOAD_BYTES
+// Only available with STORAGE_DRIVER=local — the web client calls this route
+// exclusively in local mode. NOTE: express.raw is scoped to THIS route (see
+// app.ts); a global raw parser would swallow the JSON bodies of every other
+// endpoint.
+const LOCAL_DRIVER_ONLY: RequestHandler = (_req, _res, next) => {
+  if (!features.storageLocal) {
+    next(new ApiError(501, 'Direct API uploads require the local storage driver', 'not_implemented'));
+    return;
+  }
+  next();
+};
+
+const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpeg',
+  'application/pdf': 'pdf',
+};
+
+router.post(
+  '/:id/file/upload',
+  LOCAL_DRIVER_ONLY,
+  express.raw({ type: '*/*', limit: env.MAX_UPLOAD_BYTES }),
+  asyncHandler(async (req, res) => {
+    const assessment = await getAssessment(req.params.id);
+    assertCanAccess(req.user!, assessment);
+    if (assessment.status !== 'Draft' && assessment.status !== 'Failed') {
+      throw ApiError.conflict(`Cannot attach a file while the assessment is "${assessment.status}".`);
+    }
+
+    const contentType = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+    if (!(ALLOWED_UPLOAD_TYPES as readonly string[]).includes(contentType)) {
+      throw ApiError.badRequest('Unsupported file type. Upload PNG, JPG/JPEG or PDF.');
+    }
+
+    // The web client URI-encodes the filename (HTTP header values must be
+    // ASCII-safe). Decode it server-side; fall back to the raw value when the
+    // percent-encoding is malformed.
+    const rawName = String(req.headers['x-file-name'] ?? '').trim();
+    if (!rawName) throw ApiError.badRequest('Missing X-File-Name header.');
+    let originalName = rawName;
+    try {
+      originalName = decodeURIComponent(rawName);
+    } catch {
+      // Malformed percent-encoding — keep the raw value; sanitized below.
+    }
+
+    // Sanitize: the name is stored as originalName and flows into
+    // Content-Disposition, so strip path separators and control characters
+    // (disk paths are server-generated, so this is defense in depth) and cap
+    // the length.
+    originalName = originalName
+      .replace(/[/\\\u0000-\u001f\u007f]/g, '')
+      .replace(/"/g, '_')
+      .trim();
+    // Cap at 200 codepoints — never split a surrogate pair.
+    const codepoints = Array.from(originalName);
+    originalName = codepoints.length > 200 ? codepoints.slice(0, 200).join('') : originalName;
+    if (!originalName) throw ApiError.badRequest('Invalid X-File-Name header.');
+
+    const body = req.body;
+    if (!Buffer.isBuffer(body) || body.length === 0) {
+      throw ApiError.badRequest('Empty upload body.');
+    }
+    if (body.length > env.MAX_UPLOAD_BYTES) {
+      throw ApiError.badRequest(
+        `File size must be between 1 byte and ${Math.round(env.MAX_UPLOAD_BYTES / (1024 * 1024))} MB`
+      );
+    }
+
+    // Server-generated path inside the owner's folder — never trust client paths.
+    const ext = EXTENSION_BY_CONTENT_TYPE[contentType] ?? 'bin';
+    const uploadPath = `assessments/${assessment.userId}/${assessment.id}/diagram_${Date.now()}.${ext}`;
+    await saveUpload(uploadPath, body);
+
+    const file = await verifyUploadedFile({
+      path: uploadPath,
+      fileName: uploadPath.slice(uploadPath.lastIndexOf('/') + 1),
+      originalName,
+      contentType,
+      sizeBytes: body.length,
+    });
+
+    await db()
+      .collection('assessments')
+      .doc(assessment.id)
+      .update({ file, updatedAt: new Date().toISOString() });
+    // Best effort: remove the previously attached diagram (see PATCH /:id/file).
+    if (assessment.file && assessment.file.path !== file.path) {
+      await deleteFiles([assessment.file.path]);
+    }
+    await logAudit({
+      assessmentId: assessment.id,
+      actorId: req.user!.uid,
+      actorEmail: req.user!.email,
+      actorRole: req.user!.role,
+      action: AUDIT_ACTIONS.FILE_ATTACHED,
+      metadata: { path: file.path, sizeBytes: file.sizeBytes },
+    });
+
+    const updated = await getAssessment(assessment.id);
+    res.status(201).json({ assessment: updated });
+  })
+);
+
+// ---------------------------------------------------------------------------
+// GET /api/assessments/:id/file — stream the attached diagram (owner or staff)
+// ---------------------------------------------------------------------------
+// Works with BOTH storage drivers: Cloud Storage for the firebase driver, the
+// API host's disk for the local driver. This is the authenticated replacement
+// for signed URLs (which the local driver cannot issue).
+router.get(
+  '/:id/file',
+  asyncHandler(async (req, res) => {
+    const assessment = await getAssessment(req.params.id);
+    // Owner or staff (assertCanAccess already permits staff roles).
+    assertCanAccess(req.user!, assessment);
+    if (!assessment.file) throw ApiError.notFound('No architecture diagram attached');
+
+    const file = await downloadFile(assessment.file.path);
+    // Neutralise header-injection characters in the user-supplied name.
+    const safeName = assessment.file.originalName.replace(/["\r\n]/g, '_');
+    // Node rejects header values containing anything outside Latin-1, so raw
+    // UTF-8 names (CJK, Cyrillic, emoji, …) cannot go into a plain filename=.
+    // Emit an ASCII fallback plus the RFC 5987 extended parameter
+    // (UTF-8'' + percent-encoding), which is pure ASCII and preferred by all
+    // modern browsers.
+    const asciiFallback = safeName.replace(/[^\x20-\x7e]/g, '_').trim() || 'diagram';
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(safeName)}`
+    );
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(file.buffer);
   })
 );
 

@@ -22,7 +22,7 @@ import {
 import { asyncHandler, nowIso } from '../utils/asyncHandler';
 import { ApiError } from '../utils/errors';
 import { db } from '../lib/firebase';
-import { env } from '../config/env';
+import { env, features } from '../config/env';
 import {
   effectiveContent,
   getAssessment,
@@ -193,6 +193,12 @@ router.get(
   asyncHandler(async (req, res) => {
     const assessment = await getAssessment(req.params.id);
     if (!assessment.file) throw ApiError.notFound('No architecture diagram attached');
+    if (features.storageLocal) {
+      // The local driver cannot issue signed URLs — the web client falls back
+      // to the authenticated GET /api/assessments/:id/file endpoint instead.
+      res.json({ url: null, driver: 'local' });
+      return;
+    }
     const url = await getReadUrl(assessment.file.path, 10);
     res.json({ url, expiresInMinutes: 10 });
   })

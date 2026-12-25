@@ -31,6 +31,10 @@ export function createApp(): Express {
 
   // Stripe webhooks need the raw body for signature verification — mount the
   // raw parser BEFORE the JSON parser, scoped to the webhook path only.
+  // NOTE: raw parsers must NEVER be mounted globally. The direct diagram
+  // upload route (POST /api/assessments/:id/file/upload) applies its own
+  // express.raw scoped to that single route; a global raw parser would
+  // swallow the JSON bodies of every other endpoint.
   app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
   app.use(express.json({ limit: '1mb' }));
 

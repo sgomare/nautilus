@@ -56,6 +56,26 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     });
     return;
   }
+  // Body-parser errors (express.raw/json/urlencoded) are http-errors with an
+  // HTTP status + expose flag (e.g. 413 "request entity too large" when an
+  // upload exceeds the configured limit). Surface the real status instead of
+  // masking it as a 500.
+  const httpError = err as { status?: unknown; expose?: unknown } | null;
+  if (
+    httpError &&
+    typeof httpError.status === 'number' &&
+    httpError.status >= 400 &&
+    httpError.status < 600 &&
+    httpError.expose === true
+  ) {
+    res.status(httpError.status).json({
+      error: {
+        message: err instanceof Error && err.message ? err.message : 'Invalid request payload',
+        code: 'request_payload_error',
+      },
+    });
+    return;
+  }
   // Unexpected errors: log server-side only, never leak internals to clients.
   // eslint-disable-next-line no-console
   console.error('[error] Unhandled exception:', err);

@@ -80,10 +80,11 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/config — small public configuration blob (app URL echo for emails)
+// GET /api/config — small public configuration blob (app URL echo for emails,
+// storage driver so the web client knows whether to use direct API uploads)
 // ---------------------------------------------------------------------------
 router.get('/config', (_req, res) => {
-  res.json({ appUrl: env.PUBLIC_APP_URL });
+  res.json({ appUrl: env.PUBLIC_APP_URL, storageDriver: env.STORAGE_DRIVER });
 });
 
 export default router;

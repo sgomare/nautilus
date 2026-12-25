@@ -11,6 +11,7 @@ import { FileDropzone } from '@/components/FileDropzone';
 import { useAuth } from '@/lib/auth';
 import { firebaseStorage, FIREBASE_SETUP_HINT } from '@/lib/firebase';
 import { api, ApiError } from '@/lib/api';
+import { getAppConfig } from '@/lib/config';
 import { formatBytes } from '@/lib/format';
 
 type Step = 1 | 2 | 3 | 4;
@@ -82,43 +83,56 @@ export default function NewAssessmentPage() {
       setError('Please upload your architecture diagram.');
       return;
     }
-    if (!firebaseStorage) {
-      setError(FIREBASE_SETUP_HINT);
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
+      // Ask the API which storage driver it uses. On failure this falls back
+      // to 'firebase' so behaviour degrades to the existing flow.
+      const { storageDriver } = await getAppConfig();
+
       const created = await api.post<{ assessment: Assessment }>('/api/assessments', { title: title.trim() });
       const id = created.assessment.id;
       setAssessmentId(id);
 
-      // Upload directly to Firebase Storage (private folder for this user).
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? 'png';
-      const path = `assessments/${uid}/${id}/diagram_${Date.now()}.${ext}`;
-      const task = uploadBytesResumable(storageRef(firebaseStorage, path), file, {
-        contentType: file.type,
-        customMetadata: { originalName: file.name },
-      });
+      if (storageDriver === 'local') {
+        // Local driver: POST the raw bytes to the API, which validates,
+        // stores and attaches the file in one step. Raw fetch has no upload
+        // progress events — the button's "Uploading…" state covers the UX.
+        const uploaded = await api.uploadRaw<{ assessment: Assessment }>(`/api/assessments/${id}/file/upload`, file);
+        setAssessment(uploaded.assessment);
+      } else {
+        if (!firebaseStorage) {
+          setError(FIREBASE_SETUP_HINT);
+          return;
+        }
+        // Firebase driver: upload directly to Firebase Storage (private
+        // folder for this user), then tell the backend to verify & attach it.
+        const ext = file.name.split('.').pop()?.toLowerCase() ?? 'png';
+        const path = `assessments/${uid}/${id}/diagram_${Date.now()}.${ext}`;
+        const task = uploadBytesResumable(storageRef(firebaseStorage, path), file, {
+          contentType: file.type,
+          customMetadata: { originalName: file.name },
+        });
 
-      await new Promise<void>((resolve, reject) => {
-        task.on(
-          'state_changed',
-          (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
-          (err) => reject(err),
-          () => resolve()
-        );
-      });
+        await new Promise<void>((resolve, reject) => {
+          task.on(
+            'state_changed',
+            (snap) => setUploadProgress((snap.bytesTransferred / snap.totalBytes) * 100),
+            (err) => reject(err),
+            () => resolve()
+          );
+        });
 
-      // Tell the backend to verify & attach the file.
-      const attached = await api.patch<{ assessment: Assessment }>(`/api/assessments/${id}/file`, {
-        path,
-        fileName: file.name,
-        originalName: file.name,
-        contentType: file.type,
-        sizeBytes: file.size,
-      });
-      setAssessment(attached.assessment);
+        const attached = await api.patch<{ assessment: Assessment }>(`/api/assessments/${id}/file`, {
+          path,
+          fileName: file.name,
+          originalName: file.name,
+          contentType: file.type,
+          sizeBytes: file.size,
+        });
+        setAssessment(attached.assessment);
+      }
+
       setUploadProgress(null);
       setStep(2);
     } catch (e) {

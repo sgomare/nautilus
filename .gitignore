@@ -7,6 +7,9 @@ out/
 .next/
 *.tsbuildinfo
 
+# Local storage driver files (STORAGE_DRIVER=local)
+.data/
+
 # Environment (never commit secrets)
 .env
 .env.*

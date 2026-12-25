@@ -19,6 +19,12 @@ const schema = z.object({
   FIREBASE_STORAGE_BUCKET: z.string().optional(),
   GOOGLE_APPLICATION_CREDENTIALS: z.string().optional(),
 
+  // Storage driver. 'firebase' = Cloud Storage for Firebase (requires the paid
+  // Blaze plan since Feb 2026); 'local' = files on the API host's disk, which
+  // keeps the app 100% free / Spark-compatible.
+  STORAGE_DRIVER: z.enum(['firebase', 'local']).default('firebase'),
+  LOCAL_UPLOAD_DIR: z.string().default('.data/uploads'),
+
   // Admin bootstrap
   ADMIN_EMAILS: z.string().default(''),
   REVIEWER_EMAILS: z.string().default(''),
@@ -79,6 +85,7 @@ export const features = {
     (env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) ||
       env.GOOGLE_APPLICATION_CREDENTIALS
   ),
+  storageLocal: env.STORAGE_DRIVER === 'local',
 };
 
 // Hard safety guards: dev-only conveniences must never run in production.

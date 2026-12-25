@@ -18,6 +18,7 @@ import { Alert, LoadingBlock, Spinner, StatusBadge } from '@/components/ui';
 import { ReportViewer } from '@/components/ReportViewer';
 import { useAuth, useIsStaff } from '@/lib/auth';
 import { api, ApiError } from '@/lib/api';
+import type { StorageDriver } from '@/lib/config';
 import { formatMoney, formatShortDate } from '@/lib/format';
 
 interface AdminBundle {
@@ -40,6 +41,7 @@ function ReviewContent({ id }: { id: string }) {
 
   const [bundle, setBundle] = useState<AdminBundle | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const [fileDriver, setFileDriver] = useState<StorageDriver | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // action key
   const [notice, setNotice] = useState<string | null>(null);
@@ -86,13 +88,47 @@ function ReviewContent({ id }: { id: string }) {
     });
   }, [load]);
 
-  // Signed URL for the diagram (10-minute expiry).
+  // Diagram URL: with the Firebase driver the API hands out a signed URL
+  // (10-minute expiry); with the local driver it returns url === null and the
+  // raw bytes must be fetched through the authenticated API endpoint instead.
   useEffect(() => {
     if (!bundle?.assessment.file) return;
-    api
-      .get<{ url: string }>(`/api/admin/assessments/${id}/file-url`)
-      .then((d) => setFileUrl(d.url))
-      .catch(() => setFileUrl(null));
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    (async () => {
+      try {
+        const d = await api.get<{ url: string | null; driver: StorageDriver }>(
+          `/api/admin/assessments/${id}/file-url`
+        );
+        if (cancelled) return;
+        if (d.url && d.driver !== 'local') {
+          setFileUrl(d.url);
+          setFileDriver('firebase');
+          return;
+        }
+        // Local driver: stream the raw bytes with the auth header and display
+        // them via an object URL.
+        const blob = await api.downloadRaw(`/api/assessments/${id}/file`);
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setFileUrl(objectUrl);
+        setFileDriver('local');
+      } catch {
+        if (!cancelled) {
+          setFileUrl(null);
+          setFileDriver(null);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      // Revoke the object URL when the diagram changes or we unmount.
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setFileUrl(null);
+      setFileDriver(null);
+    };
   }, [bundle?.assessment.file, id]);
 
   const latestReport = bundle?.detailedReports[0] ?? null;
@@ -265,6 +301,8 @@ function ReviewContent({ id }: { id: string }) {
             <h2 className="section-title mb-3">Architecture diagram</h2>
             {fileUrl ? (
               assessment.file?.contentType === 'application/pdf' ? (
+                // Signed URL (firebase) or an object URL over the API's raw
+                // bytes (local) — both open in a new tab.
                 <a href={fileUrl} target="_blank" rel="noreferrer" className="btn-secondary w-full">
                   Open PDF diagram
                 </a>
@@ -273,13 +311,16 @@ function ReviewContent({ id }: { id: string }) {
                 <img src={fileUrl} alt="Architecture diagram" className="w-full rounded-lg border border-slate-200" />
               )
             ) : assessment.file ? (
-              <p className="text-sm text-slate-500">Diagram attached ({assessment.file.originalName}) — signed URL unavailable.</p>
+              <p className="text-sm text-slate-500">
+                Diagram attached ({assessment.file.originalName}) — could not load the diagram.
+              </p>
             ) : (
               <p className="text-sm text-slate-500">No diagram attached.</p>
             )}
             {assessment.file && (
               <p className="mt-2 text-xs text-slate-400">
-                {assessment.file.originalName} · {Math.round(assessment.file.sizeBytes / 1024)} KB · signed link expires in 10 min
+                {assessment.file.originalName} · {Math.round(assessment.file.sizeBytes / 1024)} KB
+                {fileDriver === 'firebase' ? ' · signed link expires in 10 min' : ''}
               </p>
             )}
           </section>
