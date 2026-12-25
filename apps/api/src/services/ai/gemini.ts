@@ -102,7 +102,7 @@ export async function generateStructured<T>(
   opts: GenerateStructuredOptions<T>
 ): Promise<AiResult<T>> {
   if (features.aiMock) {
-    // Deterministic development fixture — no network, no API key required.
+    // Deterministic development fixture - no network, no API key required.
     const data = opts.mock();
     return {
       data,

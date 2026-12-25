@@ -97,7 +97,7 @@ export default function NewAssessmentPage() {
       if (storageDriver === 'local') {
         // Local driver: POST the raw bytes to the API, which validates,
         // stores and attaches the file in one step. Raw fetch has no upload
-        // progress events — the button's "Uploading…" state covers the UX.
+        // progress events - the button's "Uploading…" state covers the UX.
         const uploaded = await api.uploadRaw<{ assessment: Assessment }>(`/api/assessments/${id}/file/upload`, file);
         setAssessment(uploaded.assessment);
       } else {
@@ -236,7 +236,7 @@ export default function NewAssessmentPage() {
           {step === 1 && (
             <div className="space-y-5">
               <div>
-                <h2 className="section-title">Step 1 — Upload your architecture diagram</h2>
+                <h2 className="section-title">Step 1 - Upload your architecture diagram</h2>
                 <p className="mt-1 text-sm text-slate-500">
                   PNG, JPG/JPEG or PDF up to {formatBytes(20 * 1024 * 1024)}. Your diagram is stored privately and never
                   used for model training.
@@ -282,9 +282,9 @@ export default function NewAssessmentPage() {
           {step === 2 && (
             <div className="space-y-5">
               <div>
-                <h2 className="section-title">Step 2 — Business context</h2>
+                <h2 className="section-title">Step 2 - Business context</h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Fields marked * are required. Everything else can be skipped — the more context you share, the more
+                  Fields marked * are required. Everything else can be skipped - the more context you share, the more
                   accurate the assessment.
                 </p>
               </div>
@@ -433,27 +433,27 @@ export default function NewAssessmentPage() {
           {step === 3 && (
             <div className="space-y-5">
               <div>
-                <h2 className="section-title">Step 3 — Review your submission</h2>
+                <h2 className="section-title">Step 3 - Review your submission</h2>
                 <p className="mt-1 text-sm text-slate-500">Check everything looks right before continuing.</p>
               </div>
 
               <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                 {[
                   ['Assessment name', title],
-                  ['Diagram', file ? `${file.name} (${formatBytes(file.size)})` : '—'],
-                  ['Company', context.companyName || '—'],
+                  ['Diagram', file ? `${file.name} (${formatBytes(file.size)})` : '-'],
+                  ['Company', context.companyName || '-'],
                   ['Industry', context.industry],
                   ['Cloud provider', context.cloudProvider],
                   ['Business objective', context.businessObjective],
-                  ['Architecture description', context.architectureDescription || '—'],
+                  ['Architecture description', context.architectureDescription || '-'],
                   ['Infrastructure cost (monthly)', context.infrastructureCost ? `$${Number(context.infrastructureCost).toLocaleString()}` : 'Not provided'],
                   ['Workload / users', context.expectedWorkload || 'Not provided'],
-                  ['Challenges', context.challenges || '—'],
-                  ['Expected outcomes', context.expectedOutcomes || '—'],
+                  ['Challenges', context.challenges || '-'],
+                  ['Expected outcomes', context.expectedOutcomes || '-'],
                 ].map(([label, value]) => (
                   <div key={label as string} className="grid gap-1 px-4 py-3 sm:grid-cols-3">
                     <dt className="text-sm font-medium text-slate-500">{label}</dt>
-                    <dd className="text-sm text-slate-800 sm:col-span-2 whitespace-pre-wrap">{value || '—'}</dd>
+                    <dd className="text-sm text-slate-800 sm:col-span-2 whitespace-pre-wrap">{value || '-'}</dd>
                   </div>
                 ))}
               </dl>
@@ -473,7 +473,7 @@ export default function NewAssessmentPage() {
           {step === 4 && (
             <div className="space-y-5">
               <div>
-                <h2 className="section-title">Step 4 — Submit for AI analysis</h2>
+                <h2 className="section-title">Step 4 - Submit for AI analysis</h2>
                 <p className="mt-1 text-sm text-slate-500">
                   Our AI engine will analyze your diagram and business context. This usually takes under two minutes.
                   You&apos;ll get a free preliminary assessment: architecture summary, feasibility rating, ROI

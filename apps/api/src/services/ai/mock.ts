@@ -9,7 +9,7 @@ import type { DetailedAiOutput, PreliminaryAiOutput } from '@nautilus/shared';
 export function mockPreliminaryOutput(): PreliminaryAiOutput {
   return {
     architectureSummary:
-      'The diagram shows a three-tier web application: a load balancer in front of stateless API servers, a relational database for primary storage, and a cache layer. An analytics pipeline pulls data from the database into a warehouse for reporting. [MOCK DATA — development fixture]',
+      'The diagram shows a three-tier web application: a load balancer in front of stateless API servers, a relational database for primary storage, and a cache layer. An analytics pipeline pulls data from the database into a warehouse for reporting. [MOCK DATA - development fixture]',
     technologies: ['AWS', 'Application Load Balancer', 'EC2 / compute fleet', 'PostgreSQL', 'Redis', 'ETL pipeline', 'Data warehouse'],
     components: [
       {
@@ -125,7 +125,7 @@ export function mockPreliminaryOutput(): PreliminaryAiOutput {
 export function mockDetailedOutput(): DetailedAiOutput {
   return {
     executiveSummary:
-      'The current architecture is a conventional three-tier design with a single-writer database and a batch analytics path. It can support initial AI adoption, but resiliency, observability and data-governance gaps should be addressed first. With moderate investment, the customer could deploy document-processing and forecasting AI use cases with measurable operational savings. [MOCK DATA — development fixture]',
+      'The current architecture is a conventional three-tier design with a single-writer database and a batch analytics path. It can support initial AI adoption, but resiliency, observability and data-governance gaps should be addressed first. With moderate investment, the customer could deploy document-processing and forecasting AI use cases with measurable operational savings. [MOCK DATA - development fixture]',
     architectureAnalysis:
       'The diagram shows inbound traffic terminating at a load balancer, stateless API servers, a primary relational database, a cache, and an ETL pipeline into a warehouse. Strengths include tier separation and horizontal scale-out of the API tier. Weaknesses include a single database instance, no visible environment separation, and no observability components. AI workloads would add variable load that the current design cannot isolate.',
     componentAnalyses: [

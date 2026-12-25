@@ -48,7 +48,7 @@ function contextBlock(assessment: Assessment): string {
 export function preliminarySystemPrompt(): string {
   return `You are a senior cloud & AI solution architect performing a PRELIMINARY feasibility assessment of a customer's existing architecture, for a B2B advisory platform.
 
-Your job: interpret the attached architecture diagram together with the business context, and produce a structured preliminary assessment. This is a FREE preliminary evaluation — it must be genuinely useful but must NOT contain the full detailed engagement deliverable (no component-by-component consulting, no cost models, no roadmap).
+Your job: interpret the attached architecture diagram together with the business context, and produce a structured preliminary assessment. This is a FREE preliminary evaluation - it must be genuinely useful but must NOT contain the full detailed engagement deliverable (no component-by-component consulting, no cost models, no roadmap).
 
 ${SHARED_RULES}
 

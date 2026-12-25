@@ -36,7 +36,7 @@ export function defaultPricing(): PricingConfig {
         priceUsd: DEFAULT_DETAILED_PRICE_USD,
         currency: 'usd',
         description:
-          'The complete technical and financial assessment: target architecture, cost estimates, ROI scenarios and an implementation roadmap — reviewed by a human expert before delivery.',
+          'The complete technical and financial assessment: target architecture, cost estimates, ROI scenarios and an implementation roadmap - reviewed by a human expert before delivery.',
         features: [
           'Everything in Free Assessment',
           'Component-by-component analysis',

@@ -35,7 +35,7 @@ export function getAppConfig(): Promise<AppConfig> {
           storageDriver: data?.storageDriver === 'local' ? 'local' : 'firebase',
         };
       } catch {
-        // Network/server failure — degrade to the existing Firebase flow.
+        // Network/server failure - degrade to the existing Firebase flow.
         return FALLBACK_CONFIG;
       }
     })();

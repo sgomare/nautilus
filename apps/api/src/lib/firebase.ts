@@ -7,7 +7,7 @@ import { env } from '../config/env';
 // ==============================================================================
 // Firebase Admin SDK singletons. Initialized lazily so tests (and tooling) can
 // import modules without credentials. In production the app must be configured
-// with a service account — Firebase is the backbone of the platform.
+// with a service account - Firebase is the backbone of the platform.
 // ==============================================================================
 
 let app: App | null = null;

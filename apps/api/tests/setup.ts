@@ -25,7 +25,7 @@ process.env.CORS_ORIGINS = 'http://localhost:3000';
 
 // Storage driver: tests/storage-local.test.ts flips these per file BEFORE
 // importing any src module (env.ts parses process.env once at load). Pin the
-// firebase default explicitly here — deleting is NOT enough, because
+// firebase default explicitly here - deleting is NOT enough, because
 // apps/api/.env may set STORAGE_DRIVER=local for local development and
 // dotenv/config (imported by src/config/env.ts) would reload it into every
 // suite. An explicit value can never be overridden by dotenv.

@@ -42,7 +42,7 @@ export default function PricingPage() {
         <div className="container-page">
           <h1 className="text-3xl font-bold sm:text-4xl">Simple, transparent pricing</h1>
           <p className="mx-auto mt-3 max-w-2xl text-navy-100">
-            Start with a free AI assessment. Upgrade only if it convinces you — and every paid report is validated by a
+            Start with a free AI assessment. Upgrade only if it convinces you - and every paid report is validated by a
             human expert before delivery.
           </p>
         </div>

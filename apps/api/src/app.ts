@@ -29,7 +29,7 @@ export function createApp(): Express {
     })
   );
 
-  // Stripe webhooks need the raw body for signature verification — mount the
+  // Stripe webhooks need the raw body for signature verification - mount the
   // raw parser BEFORE the JSON parser, scoped to the webhook path only.
   // NOTE: raw parsers must NEVER be mounted globally. The direct diagram
   // upload route (POST /api/assessments/:id/file/upload) applies its own

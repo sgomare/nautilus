@@ -14,11 +14,11 @@ const STEPS = [
   },
   {
     title: 'Get AI-powered analysis',
-    body: 'Our Gemini-powered engine interprets the diagram and your goals to produce a preliminary feasibility and ROI assessment — free.',
+    body: 'Our Gemini-powered engine interprets the diagram and your goals to produce a preliminary feasibility and ROI assessment - free.',
   },
   {
     title: 'Decide with confidence',
-    body: 'Upgrade to the detailed report for cost estimates, ROI scenarios and a roadmap — reviewed by a human expert before delivery.',
+    body: 'Upgrade to the detailed report for cost estimates, ROI scenarios and a roadmap - reviewed by a human expert before delivery.',
   },
 ];
 
@@ -36,7 +36,7 @@ const FEATURES = [
   {
     icon: '🧩',
     title: 'Gaps & bottlenecks',
-    body: 'Identify weaknesses — resiliency, observability, security posture — before they become expensive.',
+    body: 'Identify weaknesses - resiliency, observability, security posture - before they become expensive.',
   },
   {
     icon: '📊',
@@ -46,7 +46,7 @@ const FEATURES = [
   {
     icon: '💰',
     title: 'Estimated implementation costs',
-    body: 'Transparent cost ranges with clearly stated assumptions — never invented numbers.',
+    body: 'Transparent cost ranges with clearly stated assumptions - never invented numbers.',
   },
   {
     icon: '🎯',

@@ -73,7 +73,7 @@ export function FileDropzone({ onFile, disabled, progress, error }: FileDropzone
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-navy-900 text-xl text-white">⬆</div>
         <div>
           <p className="text-sm font-semibold text-navy-900">Drag &amp; drop your architecture diagram here</p>
-          <p className="mt-1 text-xs text-slate-500">or click to browse — PNG, JPG/JPEG or PDF, up to {formatBytes(MAX_BYTES)}</p>
+          <p className="mt-1 text-xs text-slate-500">or click to browse - PNG, JPG/JPEG or PDF, up to {formatBytes(MAX_BYTES)}</p>
         </div>
         <input
           ref={inputRef}

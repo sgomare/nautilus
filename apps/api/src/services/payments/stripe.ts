@@ -50,7 +50,7 @@ export async function createCheckoutSession(args: {
           currency: payment.currency,
           unit_amount: unitAmount,
           product_data: {
-            name: `Nautilus — ${tierName}`,
+            name: `Nautilus - ${tierName}`,
             description: `Detailed Architecture & ROI Report for "${assessment.title}"`,
           },
         },

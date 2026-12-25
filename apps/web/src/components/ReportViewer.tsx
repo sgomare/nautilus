@@ -382,7 +382,7 @@ export function ReportViewer({ content }: { content: DetailedReportContent }) {
         </div>
         <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
           This assessment is based on the submitted architecture diagram and customer-provided context. It is a
-          preliminary expert analysis — not a production-readiness review, security audit or investment guarantee.
+          preliminary expert analysis - not a production-readiness review, security audit or investment guarantee.
           Financial figures are planning estimates unless marked as verified customer inputs.
         </p>
       </Block>

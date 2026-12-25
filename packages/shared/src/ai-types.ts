@@ -16,7 +16,7 @@ const basis = z.enum(['verified', 'estimate', 'unknown']);
 const stringArray = (max = 40) => z.array(z.string().max(4000)).max(max);
 
 // ---------------------------------------------------------------------------
-// Workflow A — Preliminary assessment (free)
+// Workflow A - Preliminary assessment (free)
 // ---------------------------------------------------------------------------
 
 export const preliminaryAiSchema = z.object({
@@ -75,7 +75,7 @@ export const preliminaryAiSchema = z.object({
 export type PreliminaryAiOutput = z.infer<typeof preliminaryAiSchema>;
 
 // ---------------------------------------------------------------------------
-// Workflow B — Detailed assessment (paid)
+// Workflow B - Detailed assessment (paid)
 // ---------------------------------------------------------------------------
 
 export const moneyFigureSchema = z.object({

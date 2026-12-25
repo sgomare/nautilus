@@ -47,7 +47,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthCard title="Create your account" subtitle="Free preliminary assessment — no credit card required">
+    <AuthCard title="Create your account" subtitle="Free preliminary assessment - no credit card required">
       {!configured && (
         <div className="mb-4">
           <Alert kind="warning">{FIREBASE_SETUP_HINT}</Alert>

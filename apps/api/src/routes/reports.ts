@@ -17,11 +17,11 @@ const router = Router();
 
 // NOTE: this router is mounted at the API root (it serves both
 // /assessments/:id/reports and /reports/:id/pdf), so auth must be applied per
-// route — a global `router.use(requireAuth)` here would also guard unrelated
+// route - a global `router.use(requireAuth)` here would also guard unrelated
 // public routes (health, pricing, webhooks) mounted elsewhere.
 
 // ---------------------------------------------------------------------------
-// GET /api/assessments/:id/reports — preliminary + detailed report access
+// GET /api/assessments/:id/reports - preliminary + detailed report access
 // ------------------------------------------------------------------------------
 // Preliminary reports are visible to the owner as soon as they exist.
 // Detailed report CONTENT is only exposed after human approval (or to staff).
@@ -80,7 +80,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/reports/:id/pdf — authenticated owner/staff PDF access
+// GET /api/reports/:id/pdf - authenticated owner/staff PDF access
 // ---------------------------------------------------------------------------
 router.get(
   '/reports/:id/pdf',

@@ -212,7 +212,7 @@ function DetailedStatusView({ detailed }: { detailed: DetailedViewData }) {
         <h2 className="section-title mb-2">Detailed report</h2>
         <Alert kind="info">
           Your detailed report is being reviewed by a human expert (status: <strong>{label}</strong>). You will be
-          emailed as soon as it is approved — and you can also view it here afterwards.
+          emailed as soon as it is approved - and you can also view it here afterwards.
         </Alert>
       </section>
     );
@@ -364,11 +364,11 @@ function AssessmentContent({ id }: { id: string }) {
             {assessment.status === 'Analyzing' || assessment.status === 'Submitted'
               ? 'AI is analyzing your architecture…'
               : assessment.status === 'Paid'
-                ? 'Payment confirmed — preparing your detailed report…'
+                ? 'Payment confirmed - preparing your detailed report…'
                 : 'Generating your detailed report…'}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-            This usually takes under two minutes. This page updates automatically — feel free to keep it open.
+            This usually takes under two minutes. This page updates automatically - feel free to keep it open.
           </p>
         </section>
       )}
@@ -383,7 +383,7 @@ function AssessmentContent({ id }: { id: string }) {
       {/* Paid report status */}
       {detailed && !inFlight && <div className="mt-6"><DetailedStatusView detailed={detailed} /></div>}
 
-      {/* Upgrade panel — shown when there is no paid detailed report yet */}
+      {/* Upgrade panel - shown when there is no paid detailed report yet */}
       {!detailed && preliminary && !inFlight && (
         <div className="mt-8">
           <UpgradePanel assessmentId={assessment.id} pricing={pricing} onCompleted={() => void load()} />

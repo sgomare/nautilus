@@ -73,12 +73,12 @@ export default function DashboardPage() {
         )}
 
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Total assessments" value={assessments ? list.length : '—'} />
-          <StatCard label="Completed analyses" value={assessments ? completed : '—'} hint="Preliminary results or beyond" />
-          <StatCard label="Awaiting review" value={assessments ? awaitingReview : '—'} hint="Your paid reports in human review" />
+          <StatCard label="Total assessments" value={assessments ? list.length : '-'} />
+          <StatCard label="Completed analyses" value={assessments ? completed : '-'} hint="Preliminary results or beyond" />
+          <StatCard label="Awaiting review" value={assessments ? awaitingReview : '-'} hint="Your paid reports in human review" />
           <StatCard
             label="Purchased reports"
-            value={assessments ? purchased : '—'}
+            value={assessments ? purchased : '-'}
             hint={pricing ? `Detailed: ${formatUsd(pricing.tiers.detailed.priceUsd)} · Expert: ${formatUsd(pricing.tiers.expert.priceUsd)}` : undefined}
           />
         </div>
@@ -144,7 +144,7 @@ export default function DashboardPage() {
                             {a.detailedReviewStatus.replace('_', ' ')}
                           </span>
                         ) : (
-                          <span className="text-xs text-slate-400">—</span>
+                          <span className="text-xs text-slate-400">-</span>
                         )}
                       </td>
                       <td className="td">

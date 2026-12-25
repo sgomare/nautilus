@@ -2,7 +2,7 @@
   "name": "nautilus",
   "version": "0.1.0",
   "private": true,
-  "description": "Nautilus — AI Architecture & ROI Assessment Platform",
+  "description": "Nautilus: AI Architecture & ROI Assessment Platform",
   "workspaces": [
     "packages/shared",
     "apps/api",

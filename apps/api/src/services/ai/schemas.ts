@@ -25,7 +25,7 @@ const obj = (properties: Record<string, Schema>, required: string[], description
 });
 
 // ---------------------------------------------------------------------------
-// Workflow A — preliminary
+// Workflow A - preliminary
 // ---------------------------------------------------------------------------
 
 export const preliminaryResponseSchema: Schema = obj(
@@ -107,7 +107,7 @@ export const preliminaryResponseSchema: Schema = obj(
 );
 
 // ---------------------------------------------------------------------------
-// Workflow B — detailed
+// Workflow B - detailed
 // ---------------------------------------------------------------------------
 
 const moneyFigure = obj(

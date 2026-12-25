@@ -33,7 +33,7 @@ const router = Router();
 router.use(requireAuth);
 
 // ---------------------------------------------------------------------------
-// GET /api/assessments — list the caller's assessments with derived counters
+// GET /api/assessments - list the caller's assessments with derived counters
 // ---------------------------------------------------------------------------
 router.get(
   '/',
@@ -78,7 +78,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/assessments — create a draft (wizard step 0)
+// POST /api/assessments - create a draft (wizard step 0)
 // ---------------------------------------------------------------------------
 router.post(
   '/',
@@ -91,7 +91,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/assessments/:id — full assessment (owner or staff)
+// GET /api/assessments/:id - full assessment (owner or staff)
 // ---------------------------------------------------------------------------
 router.get(
   '/:id',
@@ -129,7 +129,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// PATCH /api/assessments/:id/file — attach an uploaded diagram (wizard step 1)
+// PATCH /api/assessments/:id/file - attach an uploaded diagram (wizard step 1)
 // ---------------------------------------------------------------------------
 router.patch(
   '/:id/file',
@@ -158,7 +158,7 @@ router.patch(
       .collection('assessments')
       .doc(assessment.id)
       .update({ file, updatedAt: new Date().toISOString() });
-    // Best effort: remove the previously attached diagram — otherwise
+    // Best effort: remove the previously attached diagram - otherwise
     // re-attaching accumulates orphaned files forever (especially with the
     // local driver, where the disk is the whole point).
     if (assessment.file && assessment.file.path !== file.path) {
@@ -179,14 +179,14 @@ router.patch(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/assessments/:id/file/upload — direct upload to the local driver
+// POST /api/assessments/:id/file/upload - direct upload to the local driver
 // ---------------------------------------------------------------------------
 // The client POSTs the raw file bytes straight to the API (no signed-URL /
 // client-side resumable upload flow):
 //   Content-Type: the file's MIME type (image/png | image/jpeg | application/pdf)
 //   X-File-Name:  the original file name
 //   Body:         raw bytes, at most MAX_UPLOAD_BYTES
-// Only available with STORAGE_DRIVER=local — the web client calls this route
+// Only available with STORAGE_DRIVER=local - the web client calls this route
 // exclusively in local mode. NOTE: express.raw is scoped to THIS route (see
 // app.ts); a global raw parser would swallow the JSON bodies of every other
 // endpoint.
@@ -229,7 +229,7 @@ router.post(
     try {
       originalName = decodeURIComponent(rawName);
     } catch {
-      // Malformed percent-encoding — keep the raw value; sanitized below.
+      // Malformed percent-encoding - keep the raw value; sanitized below.
     }
 
     // Sanitize: the name is stored as originalName and flows into
@@ -240,7 +240,7 @@ router.post(
       .replace(/[/\\\u0000-\u001f\u007f]/g, '')
       .replace(/"/g, '_')
       .trim();
-    // Cap at 200 codepoints — never split a surrogate pair.
+    // Cap at 200 codepoints - never split a surrogate pair.
     const codepoints = Array.from(originalName);
     originalName = codepoints.length > 200 ? codepoints.slice(0, 200).join('') : originalName;
     if (!originalName) throw ApiError.badRequest('Invalid X-File-Name header.');
@@ -255,7 +255,7 @@ router.post(
       );
     }
 
-    // Server-generated path inside the owner's folder — never trust client paths.
+    // Server-generated path inside the owner's folder - never trust client paths.
     const ext = EXTENSION_BY_CONTENT_TYPE[contentType] ?? 'bin';
     const uploadPath = `assessments/${assessment.userId}/${assessment.id}/diagram_${Date.now()}.${ext}`;
     await saveUpload(uploadPath, body);
@@ -291,7 +291,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/assessments/:id/file — stream the attached diagram (owner or staff)
+// GET /api/assessments/:id/file - stream the attached diagram (owner or staff)
 // ---------------------------------------------------------------------------
 // Works with BOTH storage drivers: Cloud Storage for the firebase driver, the
 // API host's disk for the local driver. This is the authenticated replacement
@@ -324,7 +324,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// PATCH /api/assessments/:id/context — business context (wizard step 2)
+// PATCH /api/assessments/:id/context - business context (wizard step 2)
 // ---------------------------------------------------------------------------
 router.patch(
   '/:id/context',
@@ -356,7 +356,7 @@ router.patch(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/assessments/:id/submit — start the free AI analysis (wizard step 4)
+// POST /api/assessments/:id/submit - start the free AI analysis (wizard step 4)
 // ---------------------------------------------------------------------------
 router.post(
   '/:id/submit',
@@ -371,7 +371,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/assessments/:id/analyze/retry — retry after a failure
+// POST /api/assessments/:id/analyze/retry - retry after a failure
 // ---------------------------------------------------------------------------
 router.post(
   '/:id/analyze/retry',
@@ -386,7 +386,7 @@ router.post(
       throw ApiError.unprocessable('No architecture diagram attached.');
     }
     // H1 guard: never re-run the FREE preliminary workflow on an assessment
-    // that has already been paid for — doing so would demote it to a
+    // that has already been paid for - doing so would demote it to a
     // pre-payment state and allow a second purchase (double-charge). Paid
     // reports are regenerated exclusively through the staff-only flow, which
     // re-verifies the paid payment server-side.
@@ -416,7 +416,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/assessments/:id/timeline — audit history for processing/status views
+// GET /api/assessments/:id/timeline - audit history for processing/status views
 // ---------------------------------------------------------------------------
 router.get(
   '/:id/timeline',
@@ -434,7 +434,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// DELETE /api/assessments/:id — owner may delete pre-submission assessments
+// DELETE /api/assessments/:id - owner may delete pre-submission assessments
 // ---------------------------------------------------------------------------
 router.delete(
   '/:id',

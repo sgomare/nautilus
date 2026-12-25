@@ -1,4 +1,4 @@
-WORKER BUSY — PRIMARY ORCHESTRATOR CONTINUES EXECUTION
+WORKER BUSY - PRIMARY ORCHESTRATOR CONTINUES EXECUTION
 Hardware roles
 Dell R720xd: Primary orchestrator and parallel execution node.
 Base 3i: Secondary worker node with a maximum concurrency of ONE task.

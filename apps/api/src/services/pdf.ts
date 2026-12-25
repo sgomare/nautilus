@@ -36,13 +36,13 @@ export interface PdfInput {
 function money(fig: MoneyFigure | null | undefined): string {
   if (!fig) return 'Insufficient information';
   if (fig.basis === 'unknown' || (fig.min == null && fig.max == null)) {
-    return `Insufficient information${fig.notes ? ` — ${fig.notes}` : ''}`;
+    return `Insufficient information${fig.notes ? ` - ${fig.notes}` : ''}`;
   }
   const fmt = (n: number) =>
     `${fig.currency === 'USD' ? '$' : fig.currency + ' '}${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
-  const range = fig.min != null && fig.max != null ? `${fmt(fig.min)} – ${fmt(fig.max)}` : fmt((fig.min ?? fig.max) as number);
+  const range = fig.min != null && fig.max != null ? `${fmt(fig.min)} - ${fmt(fig.max)}` : fmt((fig.min ?? fig.max) as number);
   const basis = fig.basis === 'verified' ? 'verified input' : 'estimate';
-  return `${range} (${basis})${fig.notes ? ` — ${fig.notes}` : ''}`;
+  return `${range} (${basis})${fig.notes ? ` - ${fig.notes}` : ''}`;
 }
 
 function bullets(doc: InstanceType<typeof PDFDocument>, items: string[] | undefined): void {
@@ -63,7 +63,7 @@ export async function generateReportPdf(input: PdfInput): Promise<Buffer> {
     margins: { top: 64, bottom: 64, left: 56, right: 56 },
     bufferPages: true,
     info: {
-      Title: `${assessment.title} — Architecture & ROI Assessment`,
+      Title: `${assessment.title} - Architecture & ROI Assessment`,
       Author: 'Nautilus',
       Subject: 'AI Architecture & ROI Assessment Report',
     },
@@ -80,7 +80,7 @@ export async function generateReportPdf(input: PdfInput): Promise<Buffer> {
     doc.save();
     doc.font(FONT_BOLD).fontSize(9).fillColor(COLORS.navy).text('NAUTILUS', doc.page.margins.left, y - 24, { continued: true });
     doc.font(FONT).fontSize(8).fillColor(COLORS.muted).text('   AI Architecture & ROI Assessment', { continued: false });
-    doc.font(FONT).fontSize(8).fillColor(COLORS.muted).text('Confidential — prepared for the customer', doc.page.margins.left, y - 24, {
+    doc.font(FONT).fontSize(8).fillColor(COLORS.muted).text('Confidential - prepared for the customer', doc.page.margins.left, y - 24, {
       width: pageWidth,
       align: 'right',
     });
@@ -152,7 +152,7 @@ export async function generateReportPdf(input: PdfInput): Promise<Buffer> {
   const coverRows: [string, string][] = [
     ['Report type', tierName],
     ['Prepared for', assessment.companyName || 'Customer'],
-    ['Industry', assessment.industry || '—'],
+    ['Industry', assessment.industry || '-'],
     ['Report ID', reportId],
     ['Generated', new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })],
   ];
@@ -292,7 +292,7 @@ export async function generateReportPdf(input: PdfInput): Promise<Buffer> {
   doc.addPage();
   decorate();
   heading('Implementation Complexity');
-  body(`Rating: ${content.implementationComplexity.rating} — estimated ${content.implementationComplexity.estimatedPhases} phase(s).`);
+  body(`Rating: ${content.implementationComplexity.rating} - estimated ${content.implementationComplexity.estimatedPhases} phase(s).`);
   body(content.implementationComplexity.rationale);
   if (content.implementationComplexity.keyDependencies.length) {
     subheading('Key dependencies');
@@ -363,7 +363,7 @@ export async function generateReportPdf(input: PdfInput): Promise<Buffer> {
       .fontSize(8)
       .fillColor(COLORS.muted)
       .text(
-        `Nautilus — Confidential    |    Page ${i + 1} of ${range.count}`,
+        `Nautilus - Confidential    |    Page ${i + 1} of ${range.count}`,
         doc.page.margins.left,
         footerY,
         { width: pageWidth, align: 'center' }

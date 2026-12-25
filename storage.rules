@@ -24,7 +24,7 @@ service firebase.storage {
             || request.resource.contentType == 'application/pdf');
     }
 
-    // Generated report PDFs — backend (Admin SDK) only.
+    // Generated report PDFs - backend (Admin SDK) only.
     match /reports/{allPaths=**} {
       allow read, write: if false;
     }

@@ -4,7 +4,7 @@
 // CRITICAL ORDERING: env.ts parses process.env ONCE at module load, and every
 // src module (app → routes → services → env) pulls it in transitively. The
 // env overrides below must therefore run BEFORE anything from src/ is
-// imported — hence the dynamic imports. The vi.mock registrations in
+// imported - hence the dynamic imports. The vi.mock registrations in
 // tests/setup.ts apply to this file's module graph (dynamic imports included),
 // and tests/setup.ts resets these env vars for every other test file so the
 // override can never leak into another suite via a reused worker process.
@@ -39,7 +39,7 @@ function localPath(rel: string): string {
 describe('Local storage driver', () => {
   beforeEach(async () => {
     resetAll();
-    // Fresh upload root per test — the local driver writes under LOCAL_UPLOAD_DIR.
+    // Fresh upload root per test - the local driver writes under LOCAL_UPLOAD_DIR.
     await rm(UPLOAD_ROOT, { recursive: true, force: true });
     await mkdir(UPLOAD_ROOT, { recursive: true });
   });
@@ -154,7 +154,7 @@ describe('Local storage driver', () => {
       .set('X-File-Name', encoded)
       .send(PNG_BYTES);
     expect(up.status).toBe(201);
-    // Decoded, then separators stripped by the sanitizer (dots remain — the
+    // Decoded, then separators stripped by the sanitizer (dots remain - the
     // name is metadata only; disk paths are server-generated).
     expect(up.body.assessment.file.originalName).toBe('....plan (final).png');
 
@@ -168,7 +168,7 @@ describe('Local storage driver', () => {
     const user = await createUser('local-uni@nautilus.test');
     const { app, id } = await makeDraft(user.token);
 
-    // CJK + emoji names are legal but cannot go into a raw header value —
+    // CJK + emoji names are legal but cannot go into a raw header value -
     // the response must use the ASCII-safe RFC 5987 extended parameter.
     const up = await authed(app, user.token)
       .post(`/api/assessments/${id}/file/upload`)
@@ -230,7 +230,7 @@ describe('Local storage driver', () => {
   });
 
   // -------------------------------------------------------------------------
-  // (e) GET /api/assessments/:id/file — authenticated streaming
+  // (e) GET /api/assessments/:id/file - authenticated streaming
   // -------------------------------------------------------------------------
   it('serves the diagram to the owner with inline disposition', async () => {
     const user = await createUser('local-get@nautilus.test');

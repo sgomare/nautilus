@@ -29,7 +29,7 @@ async function main(): Promise<void> {
     console.log('   ✅ Seeded config/pricing with default tier prices.');
   } else {
     // eslint-disable-next-line no-console
-    console.log('   ℹ️  config/pricing already exists — leaving it untouched.');
+    console.log('   ℹ️  config/pricing already exists - leaving it untouched.');
   }
 
   // 2. Bootstrap staff roles.
@@ -59,7 +59,7 @@ async function main(): Promise<void> {
     } catch {
       // eslint-disable-next-line no-console
       console.log(
-        `   ℹ️  No Auth account yet for ${email} — the "${role}" role will be granted automatically on first login.`
+        `   ℹ️  No Auth account yet for ${email} - the "${role}" role will be granted automatically on first login.`
       );
     }
   }

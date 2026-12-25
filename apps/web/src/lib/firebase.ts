@@ -3,7 +3,7 @@ import { getAuth, type Auth } from 'firebase/auth';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 
 // ==============================================================================
-// Firebase client SDK (browser-safe config only — never privileged credentials).
+// Firebase client SDK (browser-safe config only - never privileged credentials).
 // ==============================================================================
 
 const firebaseConfig = {

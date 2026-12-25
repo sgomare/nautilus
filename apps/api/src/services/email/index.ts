@@ -28,7 +28,7 @@ export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean;
   if (!resend) {
     // eslint-disable-next-line no-console
     console.log(
-      `[email:dev] (RESEND_API_KEY not set — not sent)\n  to: ${recipients.join(', ')}\n  subject: ${payload.subject}`
+      `[email:dev] (RESEND_API_KEY not set - not sent)\n  to: ${recipients.join(', ')}\n  subject: ${payload.subject}`
     );
     return { sent: false };
   }
@@ -85,7 +85,7 @@ function layout(title: string, bodyHtml: string): string {
           </tr>
           <tr>
             <td style="padding:16px 32px;background:${BRAND.light};font-size:12px;color:${BRAND.gray};">
-              Nautilus — AI Architecture &amp; ROI Assessment Platform. You are receiving this email because you have a Nautilus account.
+              Nautilus - AI Architecture &amp; ROI Assessment Platform. You are receiving this email because you have a Nautilus account.
             </td>
           </tr>
         </table>
@@ -114,7 +114,7 @@ export const templates = {
         `Welcome, ${displayName}!`,
         `${p('Your Nautilus account is ready. Upload your AI or cloud architecture diagram and receive an AI-powered preliminary feasibility and ROI assessment in minutes.')}
          ${button(`${env.PUBLIC_APP_URL}/new-assessment`, 'Analyze My Architecture')}
-         ${p('Questions? Reply to this email — a human reads every message.')}`
+         ${p('Questions? Reply to this email - a human reads every message.')}`
       ),
     };
   },
@@ -149,7 +149,7 @@ export const templates = {
   paymentConfirmed(title: string, tierName: string, amount: string): EmailPayload {
     return {
       to: '',
-      subject: `Payment confirmed — ${tierName}`,
+      subject: `Payment confirmed - ${tierName}`,
       html: layout(
         'Payment confirmed',
         `${p(`Thank you! We received your payment of <strong>${amount}</strong> for the <strong>${tierName}</strong> covering "<strong>${title}</strong>".`)}
@@ -162,7 +162,7 @@ export const templates = {
   reviewQueueNotification(title: string, assessmentId: string, tierName: string): EmailPayload {
     return {
       to: [] as string[],
-      subject: `[Review queue] ${tierName} report ready — ${title}`,
+      subject: `[Review queue] ${tierName} report ready - ${title}`,
       html: layout(
         'A detailed report is awaiting review',
         `${p(`A <strong>${tierName}</strong> report for "<strong>${title}</strong>" has been generated and is waiting for human review.`)}

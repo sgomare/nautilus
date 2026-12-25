@@ -1,7 +1,7 @@
 import type { AssessmentStatus, MoneyFigure } from '@nautilus/shared';
 
 export function formatDate(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   try {
     return new Date(iso).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -16,7 +16,7 @@ export function formatDate(iso?: string | null): string {
 }
 
 export function formatShortDate(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   try {
     return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   } catch {
@@ -27,13 +27,13 @@ export function formatShortDate(iso?: string | null): string {
 export function formatMoney(fig: MoneyFigure | null | undefined): string {
   if (!fig) return 'Insufficient information';
   if (fig.basis === 'unknown' || (fig.min == null && fig.max == null)) {
-    return `Insufficient information${fig.notes ? ` — ${fig.notes}` : ''}`;
+    return `Insufficient information${fig.notes ? ` - ${fig.notes}` : ''}`;
   }
   const fmt = (n: number) =>
     `${fig.currency === 'USD' ? '$' : `${fig.currency} `}${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
   const range =
     fig.min != null && fig.max != null
-      ? `${fmt(fig.min)} – ${fmt(fig.max)}`
+      ? `${fmt(fig.min)} - ${fmt(fig.max)}`
       : fmt((fig.min ?? fig.max) as number);
   const basis = fig.basis === 'verified' ? 'verified input' : 'estimate';
   return `${range} (${basis})`;

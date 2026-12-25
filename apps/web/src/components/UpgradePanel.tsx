@@ -86,7 +86,7 @@ export function UpgradePanel({ assessmentId, pricing, onCompleted }: UpgradePane
             ))}
           </ul>
           <p className="mt-4 text-xs text-slate-500">
-            Every paid report is reviewed by a human expert before it is delivered — you never receive an
+            Every paid report is reviewed by a human expert before it is delivered - you never receive an
             unreviewed AI output.
           </p>
         </div>

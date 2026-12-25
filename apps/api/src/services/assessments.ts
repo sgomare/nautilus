@@ -189,7 +189,7 @@ export async function submitAssessment(user: AuthUser, assessment: Assessment): 
   enqueueJob(() => runPreliminaryAnalysis(assessment.id));
 }
 
-/** Workflow A — free preliminary assessment. */
+/** Workflow A - free preliminary assessment. */
 export async function runPreliminaryAnalysis(assessmentId: string): Promise<void> {
   try {
     const assessment = await getAssessment(assessmentId);
@@ -232,7 +232,7 @@ export async function runPreliminaryAnalysis(assessmentId: string): Promise<void
   }
 }
 
-/** Workflow B — paid detailed assessment. Triggered ONLY after verified payment.
+/** Workflow B - paid detailed assessment. Triggered ONLY after verified payment.
  *  `force` is used by administrators for explicit regeneration: it bypasses the
  *  duplicate guard and the Paid-status check, and replaces any existing report. */
 export async function runDetailedAnalysis(
@@ -299,7 +299,7 @@ export async function runDetailedAnalysis(
       metadata: { action: AUDIT_ACTIONS.DETAILED_READY, reportId: reportRef.id },
     });
 
-    // Notify administrators/reviewers (never the customer — report is not approved yet).
+    // Notify administrators/reviewers (never the customer - report is not approved yet).
     const adminEmails = env.adminEmails;
     if (adminEmails.length > 0) {
       const tierName = assessment.purchasedTier === 'expert' ? 'Expert-Reviewed Report' : 'Detailed Report';

@@ -133,14 +133,14 @@ export default function AdminPage() {
 
         {/* Metrics */}
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Customers" value={overview ? overview.totalCustomers : '—'} />
-          <StatCard label="Assessments" value={overview ? overview.totalAssessments : '—'} hint={overview ? `${overview.freeAssessments} free · ${overview.paidAssessments} paid` : undefined} />
+          <StatCard label="Customers" value={overview ? overview.totalCustomers : '-'} />
+          <StatCard label="Assessments" value={overview ? overview.totalAssessments : '-'} hint={overview ? `${overview.freeAssessments} free · ${overview.paidAssessments} paid` : undefined} />
           <StatCard
             label="Revenue (paid)"
-            value={overview ? formatUsd(overview.revenueUsd) : '—'}
+            value={overview ? formatUsd(overview.revenueUsd) : '-'}
             hint={overview ? `${overview.reportsDelivered} reports delivered` : undefined}
           />
-          <StatCard label="Awaiting review" value={overview ? overview.reportsAwaitingReview : '—'} hint="Reports in the human review queue" />
+          <StatCard label="Awaiting review" value={overview ? overview.reportsAwaitingReview : '-'} hint="Reports in the human review queue" />
         </div>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-3">
@@ -178,7 +178,7 @@ export default function AdminPage() {
                       {assessments.map((a) => (
                         <tr key={a.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/60">
                           <td className="td font-medium text-navy-900">{a.title}</td>
-                          <td className="td text-slate-500">{a.companyName ?? '—'}</td>
+                          <td className="td text-slate-500">{a.companyName ?? '-'}</td>
                           <td className="td">
                             <StatusBadge status={a.status as AssessmentStatus} />
                           </td>
@@ -186,7 +186,7 @@ export default function AdminPage() {
                             {a.detailedReviewStatus ? (
                               <span className="badge bg-purple-50 text-purple-700">{a.detailedReviewStatus.replace('_', ' ')}</span>
                             ) : (
-                              <span className="text-xs text-slate-400">—</span>
+                              <span className="text-xs text-slate-400">-</span>
                             )}
                           </td>
                           <td className="td">

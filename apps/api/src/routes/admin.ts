@@ -55,7 +55,7 @@ async function getUserEmail(uid: string): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// GET /api/admin/overview — dashboard metrics
+// GET /api/admin/overview - dashboard metrics
 // ---------------------------------------------------------------------------
 router.get(
   '/overview',
@@ -104,7 +104,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/admin/assessments — searchable/filterable list
+// GET /api/admin/assessments - searchable/filterable list
 // ---------------------------------------------------------------------------
 router.get(
   '/assessments',
@@ -156,7 +156,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/admin/assessments/:id — full review bundle
+// GET /api/admin/assessments/:id - full review bundle
 // ---------------------------------------------------------------------------
 router.get(
   '/assessments/:id',
@@ -186,7 +186,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/admin/assessments/:id/file-url — short-lived signed URL for the diagram
+// GET /api/admin/assessments/:id/file-url - short-lived signed URL for the diagram
 // ---------------------------------------------------------------------------
 router.get(
   '/assessments/:id/file-url',
@@ -194,7 +194,7 @@ router.get(
     const assessment = await getAssessment(req.params.id);
     if (!assessment.file) throw ApiError.notFound('No architecture diagram attached');
     if (features.storageLocal) {
-      // The local driver cannot issue signed URLs — the web client falls back
+      // The local driver cannot issue signed URLs - the web client falls back
       // to the authenticated GET /api/assessments/:id/file endpoint instead.
       res.json({ url: null, driver: 'local' });
       return;
@@ -205,7 +205,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// PATCH /api/admin/reports/:id — edit report content / add comments
+// PATCH /api/admin/reports/:id - edit report content / add comments
 // ---------------------------------------------------------------------------
 router.patch(
   '/reports/:id',
@@ -267,7 +267,7 @@ router.patch(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/admin/reports/:id/approve — approve, generate PDF, deliver
+// POST /api/admin/reports/:id/approve - approve, generate PDF, deliver
 // ---------------------------------------------------------------------------
 router.post(
   '/reports/:id/approve',
@@ -281,7 +281,7 @@ router.post(
 
     const content = effectiveContent(report);
     if (!content.executiveSummary || content.executiveSummary.trim().length < 20) {
-      throw ApiError.unprocessable('Report content is incomplete — the executive summary must be filled in before approval.');
+      throw ApiError.unprocessable('Report content is incomplete - the executive summary must be filled in before approval.');
     }
 
     const pricing = await getPricing();
@@ -372,7 +372,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/admin/reports/:id/request-changes — ask the customer for info
+// POST /api/admin/reports/:id/request-changes - ask the customer for info
 // ---------------------------------------------------------------------------
 router.post(
   '/reports/:id/request-changes',
@@ -419,7 +419,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/admin/reports/:id/resume — move a changes-requested report back
+// POST /api/admin/reports/:id/resume - move a changes-requested report back
 // ---------------------------------------------------------------------------
 router.post(
   '/reports/:id/resume',
@@ -444,7 +444,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/admin/reports/:id/send — (re)send the final report email
+// POST /api/admin/reports/:id/send - (re)send the final report email
 // ---------------------------------------------------------------------------
 router.post(
   '/reports/:id/send',
@@ -508,7 +508,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/admin/reports/:id/pdf/preview — render PDF from current content
+// GET /api/admin/reports/:id/pdf/preview - render PDF from current content
 // ---------------------------------------------------------------------------
 router.get(
   '/reports/:id/pdf/preview',
@@ -534,7 +534,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/assessments/:id/regenerate — re-run an AI workflow (staff)
+// POST /api/assessments/:id/regenerate - re-run an AI workflow (staff)
 // ---------------------------------------------------------------------------
 router.post(
   '/assessments/:id/regenerate',

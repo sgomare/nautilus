@@ -169,7 +169,7 @@ describe('Assessment lifecycle & preliminary AI workflow', () => {
     const retry2 = await authed(app, user.token).post(`/api/assessments/${id}/analyze/retry`);
     expect(retry2.status).toBe(409);
 
-    // Status untouched — no demotion to a pre-payment state.
+    // Status untouched - no demotion to a pre-payment state.
     const assessment = await fakeDb.collection('assessments').doc(id).get();
     expect((assessment.data() as { status: string }).status).toBe('Failed');
   });

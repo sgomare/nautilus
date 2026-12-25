@@ -4,7 +4,7 @@ import { AuthProvider } from '@/lib/auth';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Nautilus — AI Architecture & ROI Assessment',
+    default: 'Nautilus - AI Architecture & ROI Assessment',
     template: '%s · Nautilus',
   },
   description:

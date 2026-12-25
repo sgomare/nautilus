@@ -11,10 +11,10 @@ import type { ArchitectureFile } from '@nautilus/shared';
 // ------------------------------------------------------------------------------
 // Two interchangeable backends behind the same exported function signatures:
 //
-//   • firebase (default) — Cloud Storage for Firebase. Requires the paid Blaze
+//   • firebase (default) - Cloud Storage for Firebase. Requires the paid Blaze
 //     plan (Google ended free Spark-tier Storage access in Feb 2026) and can
 //     issue short-lived signed read URLs.
-//   • local — files on the API host's disk under LOCAL_UPLOAD_DIR. 100% free
+//   • local - files on the API host's disk under LOCAL_UPLOAD_DIR. 100% free
 //     and Spark-compatible. Signed URLs are impossible without an object
 //     authority, so reads go through the authenticated API routes instead
 //     (GET /api/assessments/:id/file, /api/reports/:id/pdf, the tokenized
@@ -256,7 +256,7 @@ async function localSaveUpload(p: string, buffer: Buffer): Promise<void> {
 function localGetReadUrl(_p: string, _minutes = 10): never {
   throw new ApiError(
     501,
-    'Signed URLs are not available with the local storage driver — use the authenticated file endpoint',
+    'Signed URLs are not available with the local storage driver - use the authenticated file endpoint',
     'not_implemented'
   );
 }
@@ -276,7 +276,7 @@ async function localDeleteFiles(paths: string[]): Promise<void> {
 }
 
 // -----------------------------------------------------------------------------
-// Dispatch — exported signatures are identical for both drivers.
+// Dispatch - exported signatures are identical for both drivers.
 // -----------------------------------------------------------------------------
 
 export async function downloadFile(p: string): Promise<DownloadedFile> {

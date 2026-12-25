@@ -97,7 +97,7 @@ async function markPaidAndTrigger(payment: Payment, opts: { simulated: boolean; 
 }
 
 // ---------------------------------------------------------------------------
-// POST /api/assessments/:id/checkout — start a paid order
+// POST /api/assessments/:id/checkout - start a paid order
 // ---------------------------------------------------------------------------
 router.post(
   '/assessments/:id/checkout',
@@ -196,7 +196,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/payments/webhook — Stripe webhook (raw body; mounted before json)
+// POST /api/payments/webhook - Stripe webhook (raw body; mounted before json)
 // ---------------------------------------------------------------------------
 router.post(
   '/payments/webhook',
@@ -283,7 +283,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/payments/:id/simulate — dev-only simulated payment (owner only)
+// POST /api/payments/:id/simulate - dev-only simulated payment (owner only)
 // ---------------------------------------------------------------------------
 router.post(
   '/payments/:id/simulate',
@@ -305,7 +305,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/payments/mine — the caller's payment history
+// GET /api/payments/mine - the caller's payment history
 // ---------------------------------------------------------------------------
 router.get(
   '/payments/mine',

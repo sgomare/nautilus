@@ -2,7 +2,7 @@
   "name": "@nautilus/api",
   "version": "0.1.0",
   "private": true,
-  "description": "Nautilus backend — Express API (auth, assessments, AI, payments, review, PDF, email)",
+  "description": "Nautilus backend: Express API (auth, assessments, AI, payments, review, PDF, email)",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

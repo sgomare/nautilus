@@ -13,7 +13,7 @@ const router = Router();
 router.use(requireAuth);
 
 // ---------------------------------------------------------------------------
-// GET /api/users/me — current profile (also the lazy user-sync endpoint)
+// GET /api/users/me - current profile (also the lazy user-sync endpoint)
 // ---------------------------------------------------------------------------
 router.get(
   '/me',
@@ -23,7 +23,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// PATCH /api/users/me — update display name
+// PATCH /api/users/me - update display name
 // ---------------------------------------------------------------------------
 router.patch(
   '/me',
@@ -39,7 +39,7 @@ router.patch(
 );
 
 // ---------------------------------------------------------------------------
-// POST /api/users/welcome — send the welcome email after registration
+// POST /api/users/welcome - send the welcome email after registration
 // ---------------------------------------------------------------------------
 router.post(
   '/welcome',
@@ -53,7 +53,7 @@ router.post(
 );
 
 // ---------------------------------------------------------------------------
-// DELETE /api/users/me — account deletion with full data cascade
+// DELETE /api/users/me - account deletion with full data cascade
 // ------------------------------------------------------------------------------
 // Removes: all assessments (documents + uploaded diagrams + generated PDFs +
 // reports + payments + audit logs), the user profile, and the Firebase Auth

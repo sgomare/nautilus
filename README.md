@@ -1,14 +1,14 @@
-# Nautilus — AI Architecture & ROI Assessment Platform
+# Nautilus: AI Architecture & ROI Assessment Platform
 
-Nautilus is a full-stack B2B SaaS MVP that turns uploaded architecture diagrams into assessed, human-reviewed reports. Customers upload a diagram, instantly receive a free AI-generated preliminary assessment, and can upgrade to a paid report — a **$39 Detailed report** or a **$149 Expert-Reviewed report**. Paid reports pass through a human review queue before delivery, and the final PDF is delivered by email with a secure, tokenized download link.
+Nautilus is a full-stack B2B SaaS MVP that turns uploaded architecture diagrams into assessed, human-reviewed reports. Customers upload a diagram, instantly receive a free AI-generated preliminary assessment, and can upgrade to a paid report - a **$39 Detailed report** or a **$149 Expert-Reviewed report**. Paid reports pass through a human review queue before delivery, and the final PDF is delivered by email with a secure, tokenized download link.
 
 **Features**
 
-- **Free preliminary AI assessment** — multimodal analysis of the diagram via the Google Gemini REST API, returned instantly.
-- **Paid detailed report** — Stripe Checkout for the $39 Detailed / $149 Expert-Reviewed tiers, with webhook-driven state transitions.
-- **Human review workflow** — every detailed report goes through an admin/reviewer queue (approve, request changes, resend) before customers see it.
-- **PDF delivery** — approved reports are rendered to PDF with PDFKit and emailed via Resend, with a tokenized 72-hour download link.
-- **Admin dashboard** — overview metrics, assessment drill-down, review queue, pricing configuration, and user role management.
+- **Free preliminary AI assessment**: multimodal analysis of the diagram via the Google Gemini REST API, returned instantly.
+- **Paid detailed report**: Stripe Checkout for the $39 Detailed / $149 Expert-Reviewed tiers, with webhook-driven state transitions.
+- **Human review workflow**: every detailed report goes through an admin/reviewer queue (approve, request changes, resend) before customers see it.
+- **PDF delivery**: approved reports are rendered to PDF with PDFKit and emailed via Resend, with a tokenized 72-hour download link.
+- **Admin dashboard**: overview metrics, assessment drill-down, review queue, pricing configuration, and user role management.
 
 ---
 
@@ -43,8 +43,8 @@ Key design decisions:
 
 - **All writes go through the backend.** The API uses the Firebase Admin SDK (server-only privileged credentials) for every Firestore mutation, and a pluggable **file-storage driver** for diagrams/PDFs. Clients never get privileged access: in `firebase` mode browsers upload diagrams into their own Storage folder and read report PDFs only via the backend; in `local` mode every file goes through authenticated API endpoints.
 - **AI calls are server-only.** The Gemini API key never reaches the client; analysis runs inside the API process.
-- **Works on the Firebase Spark plan — no Cloud Functions.** Long-running work (AI analysis, PDF generation, email delivery) runs in-process via a sequential job queue in `apps/api/src/services/jobs.ts`, which serializes jobs to avoid hammering the AI provider.
-- **File storage is driver-based (`STORAGE_DRIVER`).** Since February 2026 Cloud Storage for Firebase requires the paid **Blaze** plan, so Nautilus supports two drivers: `firebase` (Cloud Storage for Firebase, default — requires Blaze) and `local` (files on the API host's disk under `LOCAL_UPLOAD_DIR`, served via authenticated endpoints — keeps the whole platform on the free Spark plan). See "Known limitations" for the persistence caveat.
+- **Works on the Firebase Spark plan - no Cloud Functions.** Long-running work (AI analysis, PDF generation, email delivery) runs in-process via a sequential job queue in `apps/api/src/services/jobs.ts`, which serializes jobs to avoid hammering the AI provider.
+- **File storage is driver-based (`STORAGE_DRIVER`).** Since February 2026 Cloud Storage for Firebase requires the paid **Blaze** plan, so Nautilus supports two drivers: `firebase` (Cloud Storage for Firebase, default - requires Blaze) and `local` (files on the API host's disk under `LOCAL_UPLOAD_DIR`, served via authenticated endpoints - keeps the whole platform on the free Spark plan). See "Known limitations" for the persistence caveat.
 
 ---
 
@@ -52,7 +52,7 @@ Key design decisions:
 
 ```
 nautilus/
-├── package.json              # npm workspaces root — dev/build/test/init:db scripts
+├── package.json              # npm workspaces root - dev/build/test/init:db scripts
 ├── .env.example              # template: backend vars → apps/api/.env, web vars → apps/web/.env.local
 ├── firebase.json             # Hosting (public: apps/web/out), Firestore rules/indexes, Storage rules
 ├── firestore.rules           # Security rules: clients read-only; staff-scoped reads
@@ -62,7 +62,7 @@ nautilus/
 ├── .firebaserc               # Firebase project alias
 │
 ├── packages/
-│   └── shared/               # @nautilus/shared — code shared by API and web
+│   └── shared/               # @nautilus/shared - code shared by API and web
 │       └── src/
 │           ├── types.ts      # Domain types (UserRole, AssessmentStatus, PaymentStatus, …)
 │           ├── schemas.ts    # Zod request/validation schemas
@@ -70,12 +70,12 @@ nautilus/
 │           └── ai-types.ts   # Typed shapes for Gemini analysis output
 │
 └── apps/
-    ├── api/                  # @nautilus/api — Express + TypeScript backend
+    ├── api/                  # @nautilus/api - Express + TypeScript backend
     │   ├── src/
     │   │   ├── index.ts      # Entry point (dist/index.js after build)
     │   │   ├── app.ts        # Express app factory (helmet, cors, routes, error handling)
-    │   │   ├── config/       # env.ts — zod-validated env + production safety guards
-    │   │   ├── lib/          # firebase.ts — Admin SDK initialization
+    │   │   ├── config/       # env.ts - zod-validated env + production safety guards
+    │   │   ├── lib/          # firebase.ts - Admin SDK initialization
     │   │   ├── middleware/   # auth.ts (ID token + RBAC), rateLimit.ts, validate.ts
     │   │   ├── routes/       # public, users, assessments, reports, payments, admin
     │   │   ├── services/     # assessments lifecycle, audit log, jobs queue, pdf,
@@ -86,7 +86,7 @@ nautilus/
     │   ├── scripts/init-db.ts  # Seeds pricing config + admin/reviewer roles
     │   └── tests/            # vitest + supertest suites with in-memory Firebase fakes
     │
-    └── web/                  # @nautilus/web — Next.js 14 (App Router, static export)
+    └── web/                  # @nautilus/web - Next.js 14 (App Router, static export)
         ├── next.config.mjs   # output: 'export' → Firebase Hosting (Spark-compatible)
         └── src/
             ├── app/          # Pages: /, /pricing, /login, /register, /forgot-password,
@@ -114,12 +114,12 @@ nautilus/
 
 ## Prerequisites
 
-- **Node.js ≥ 20** (on this machine, Node lives at `~/.tools/node/bin` — make sure it is on your `PATH`).
-- A **Firebase project** (Auth + Firestore; Cloud Storage only if `STORAGE_DRIVER=firebase`) — required.
-- **Cloud Storage for Firebase** — only needed for the `firebase` storage driver (the default). Note: since **February 2026** this service requires the paid **Blaze** plan (no-cost usage tiers still apply). Setting `STORAGE_DRIVER=local` keeps the platform entirely on the free Spark plan.
-- A **Stripe account** — optional in development (`SIMULATE_PAYMENTS=true` covers the paid workflow without keys).
-- A **Resend account** — optional in development (email delivery is skipped without `RESEND_API_KEY`).
-- A **Gemini API key** — optional; set `AI_MOCK=true` to run the full pipeline on deterministic fixtures instead.
+- **Node.js ≥ 20** (on this machine, Node lives at `~/.tools/node/bin` - make sure it is on your `PATH`).
+- A **Firebase project** (Auth + Firestore; Cloud Storage only if `STORAGE_DRIVER=firebase`) - required.
+- **Cloud Storage for Firebase**: only needed for the `firebase` storage driver (the default). Note: since **February 2026** this service requires the paid **Blaze** plan (no-cost usage tiers still apply). Setting `STORAGE_DRIVER=local` keeps the platform entirely on the free Spark plan.
+- A **Stripe account** - optional in development (`SIMULATE_PAYMENTS=true` covers the paid workflow without keys).
+- A **Resend account** - optional in development (email delivery is skipped without `RESEND_API_KEY`).
+- A **Gemini API key** - optional; set `AI_MOCK=true` to run the full pipeline on deterministic fixtures instead.
 
 ---
 
@@ -191,8 +191,8 @@ npm run dev:web   # Next.js dev server on http://localhost:3000
 
 Two dev-only flags make the whole product flow testable without third-party accounts:
 
-- `AI_MOCK=true` — serves deterministic AI fixtures instead of calling Gemini.
-- `SIMULATE_PAYMENTS=true` — serves a "Simulate payment" endpoint so the checkout → report → review workflow runs without Stripe keys.
+- `AI_MOCK=true` - serves deterministic AI fixtures instead of calling Gemini.
+- `SIMULATE_PAYMENTS=true` - serves a "Simulate payment" endpoint so the checkout → report → review workflow runs without Stripe keys.
 
 Both flags are **hard-refused in production**: with `NODE_ENV=production`, `apps/api` exits at startup if either is `true`.
 
@@ -213,7 +213,7 @@ Useful per-workspace commands: `npm run build:shared`, `npm run build:api`, `npm
 
 ## Deployment
 
-**Web (Firebase Hosting — static export):**
+**Web (Firebase Hosting - static export):**
 
 ```bash
 npm run build:web          # outputs a fully static site to apps/web/out
@@ -222,7 +222,7 @@ firebase deploy --only hosting
 
 `firebase.json` already points Hosting at `apps/web/out`.
 
-**API (any Node.js host — Render, Railway, Fly.io, or a VM):**
+**API (any Node.js host - Render, Railway, Fly.io, or a VM):**
 
 ```bash
 npm run build -w @nautilus/api
@@ -231,7 +231,7 @@ node apps/api/dist/index.js     # entry point per apps/api package.json (main/st
 
 Deploy checklist:
 
-- Set all backend environment variables on the host (Firebase service-account credentials, `GEMINI_API_KEY`, Stripe keys, `RESEND_API_KEY`, etc.). Do **not** set `AI_MOCK` or `SIMULATE_PAYMENTS` — production refuses to start with them.
+- Set all backend environment variables on the host (Firebase service-account credentials, `GEMINI_API_KEY`, Stripe keys, `RESEND_API_KEY`, etc.). Do **not** set `AI_MOCK` or `SIMULATE_PAYMENTS` - production refuses to start with them.
 - Set `CORS_ORIGINS` to your Hosting domain(s) (e.g. `https://your-site.web.app`).
 - Set `PUBLIC_APP_URL` to your Hosting domain (used in emails and Stripe redirects).
 - Point the Stripe webhook at `POST https://<your-api>/api/payments/webhook` and set `STRIPE_WEBHOOK_SECRET`.
@@ -240,18 +240,18 @@ Deploy checklist:
 
 ## Security model
 
-- **Firebase ID token verification on every API route** — the API verifies the caller's token with the Admin SDK; no trusted identity is ever taken from request bodies.
-- **RBAC** — three roles (`customer`, `administrator`, `reviewer`); admin routes require the `administrator` role, review actions allow `reviewer`.
-- **Firestore rules: client read-only** — all writes happen through the backend (Admin SDK bypasses rules); browsers read only their own documents, with owner/scoped reads for staff.
-- **Private file storage** — report PDFs are never directly readable/writable from the browser. With `STORAGE_DRIVER=firebase`, diagram viewing goes through short-lived signed URLs (10 minutes) issued by the API; with `STORAGE_DRIVER=local`, every file read goes through authenticated API endpoints (owner/staff checks enforced server-side).
-- **Server-side payment verification** — webhook handlers re-check amount and currency against the stored order before marking a payment paid.
-- **Webhook signature verification** — Stripe events are rejected unless the signature validates against `STRIPE_WEBHOOK_SECRET`.
-- **Rate limiting** — global limiter plus stricter limiters for AI analysis and checkout endpoints.
-- **Input validation with zod** — every request body/query is validated against shared schemas before processing.
-- **Audit log** — every assessment status change writes an audit entry (actor, role, previous/new status, timestamp).
-- **Tokenized expiring download links** — delivered PDFs use single-purpose tokens rotated on approval, expiring after `DOWNLOAD_TOKEN_TTL_HOURS` (default 72).
-- **Account deletion cascade** — deleting an account removes its user data, assessments, files, and report artifacts.
-- **Privacy notice** — a `/privacy` page documents data handling.
+- **Firebase ID token verification on every API route**: the API verifies the caller's token with the Admin SDK; no trusted identity is ever taken from request bodies.
+- **RBAC**: three roles (`customer`, `administrator`, `reviewer`); admin routes require the `administrator` role, review actions allow `reviewer`.
+- **Firestore rules: client read-only**: all writes happen through the backend (Admin SDK bypasses rules); browsers read only their own documents, with owner/scoped reads for staff.
+- **Private file storage**: report PDFs are never directly readable/writable from the browser. With `STORAGE_DRIVER=firebase`, diagram viewing goes through short-lived signed URLs (10 minutes) issued by the API; with `STORAGE_DRIVER=local`, every file read goes through authenticated API endpoints (owner/staff checks enforced server-side).
+- **Server-side payment verification**: webhook handlers re-check amount and currency against the stored order before marking a payment paid.
+- **Webhook signature verification**: Stripe events are rejected unless the signature validates against `STRIPE_WEBHOOK_SECRET`.
+- **Rate limiting**: global limiter plus stricter limiters for AI analysis and checkout endpoints.
+- **Input validation with zod**: every request body/query is validated against shared schemas before processing.
+- **Audit log**: every assessment status change writes an audit entry (actor, role, previous/new status, timestamp).
+- **Tokenized expiring download links**: delivered PDFs use single-purpose tokens rotated on approval, expiring after `DOWNLOAD_TOKEN_TTL_HOURS` (default 72).
+- **Account deletion cascade**: deleting an account removes its user data, assessments, files, and report artifacts.
+- **Privacy notice**: a `/privacy` page documents data handling.
 
 ---
 
@@ -261,7 +261,7 @@ Deploy checklist:
 - **Single-instance requirement.** Because jobs run in-process, run exactly one API instance (or accept duplicate/lost work with multiple replicas).
 - **No email delivery without `RESEND_API_KEY`.** Approval and delivery steps complete, but outbound email is skipped when Resend is not configured.
 - **Simulated payments are dev-only.** `SIMULATE_PAYMENTS=true` is rejected at startup in production; real revenue requires Stripe keys and a configured webhook.
-- **Cloud Storage for Firebase requires Blaze (since Feb 2026).** The `local` storage driver (`STORAGE_DRIVER=local`) keeps the platform on the free Spark plan, but it stores diagrams/PDFs on the API host's disk under `LOCAL_UPLOAD_DIR`. **On hosted platforms you must attach a persistent volume** (Render/Rail/Fly disks, a VM directory, etc.) — ephemeral containers lose uploads on restart/redeploy. Back up that directory or migrate to the `firebase` driver for multi-instance deployments.
+- **Cloud Storage for Firebase requires Blaze (since Feb 2026).** The `local` storage driver (`STORAGE_DRIVER=local`) keeps the platform on the free Spark plan, but it stores diagrams/PDFs on the API host's disk under `LOCAL_UPLOAD_DIR`. **On hosted platforms you must attach a persistent volume** (Render/Rail/Fly disks, a VM directory, etc.) - ephemeral containers lose uploads on restart/redeploy. Back up that directory or migrate to the `firebase` driver for multi-instance deployments.
 - **Static frontend.** The web app is a static export (no server-side rendering), so page-level personalization is handled client-side via Firebase Auth and API calls.
 
 ---
@@ -327,7 +327,7 @@ All endpoints are served under the `/api` prefix. Authenticated routes require a
 | GET | `/api/admin/overview` | Dashboard metrics. |
 | GET | `/api/admin/assessments` | List/filter all assessments. |
 | GET | `/api/admin/assessments/:id` | Full assessment detail for review. |
-| GET | `/api/admin/assessments/:id/file-url` | Signed URL to view the uploaded diagram (`url: null` with the `local` driver — use `/api/assessments/:id/file`). |
+| GET | `/api/admin/assessments/:id/file-url` | Signed URL to view the uploaded diagram (`url: null` with the `local` driver - use `/api/assessments/:id/file`). |
 | PATCH | `/api/admin/reports/:id` | Update report content/notes. |
 | POST | `/api/admin/reports/:id/approve` | Approve → generate PDF → deliver. |
 | POST | `/api/admin/reports/:id/request-changes` | Send report back for changes. |

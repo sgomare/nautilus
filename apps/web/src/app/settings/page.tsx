@@ -102,7 +102,7 @@ export default function SettingsPage() {
                   onClick={() => void verifyEmail()}
                   className="mt-1 text-xs font-medium text-blue-600 hover:underline"
                 >
-                  Unverified — resend verification email
+                  Unverified - resend verification email
                 </button>
               )}
             </div>

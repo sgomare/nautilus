@@ -112,7 +112,7 @@ export interface AssessmentSummary extends Assessment {
 }
 
 // ---------------------------------------------------------------------------
-// Preliminary (free) report — Workflow A
+// Preliminary (free) report - Workflow A
 // ---------------------------------------------------------------------------
 
 export interface AiComponent {
@@ -174,7 +174,7 @@ export interface PreliminaryReport {
 }
 
 // ---------------------------------------------------------------------------
-// Detailed (paid) report — Workflow B
+// Detailed (paid) report - Workflow B
 // ---------------------------------------------------------------------------
 
 /** A monetary figure. `unknown` basis means the AI could not determine it and

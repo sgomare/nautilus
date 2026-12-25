@@ -11,7 +11,7 @@ import { downloadFile } from '../services/storage';
 const router = Router();
 
 // ---------------------------------------------------------------------------
-// GET /api/health — liveness + integration status (no secrets exposed)
+// GET /api/health - liveness + integration status (no secrets exposed)
 // ---------------------------------------------------------------------------
 router.get('/health', (_req, res) => {
   res.json({
@@ -30,7 +30,7 @@ router.get('/health', (_req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// GET /api/pricing — public pricing (used by landing + pricing pages)
+// GET /api/pricing - public pricing (used by landing + pricing pages)
 // ---------------------------------------------------------------------------
 router.get('/pricing', asyncHandler(async (_req, res) => {
   res.json({ pricing: await getPricing() });
@@ -40,7 +40,7 @@ router.get('/pricing', asyncHandler(async (_req, res) => {
 // GET /api/public/reports/:id/download?token=...
 // ------------------------------------------------------------------------------
 // Tokenized report download used by the delivery email link. No Firebase auth
-// required — the single-purpose token (rotated on approval, expiring) is the
+// required - the single-purpose token (rotated on approval, expiring) is the
 // credential. Tokens are stored hashed-equivalent (plain) on the report doc and
 // expire automatically.
 // ---------------------------------------------------------------------------
@@ -80,7 +80,7 @@ router.get(
 );
 
 // ---------------------------------------------------------------------------
-// GET /api/config — small public configuration blob (app URL echo for emails,
+// GET /api/config - small public configuration blob (app URL echo for emails,
 // storage driver so the web client knows whether to use direct API uploads)
 // ---------------------------------------------------------------------------
 router.get('/config', (_req, res) => {

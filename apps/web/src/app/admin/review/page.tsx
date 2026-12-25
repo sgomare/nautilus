@@ -30,7 +30,7 @@ interface AdminBundle {
   timeline: (Omit<AuditLog, 'logId'> & { logId: string })[];
 }
 
-/** Merge reviewer edits over AI content — mirrors the backend effectiveContent(). */
+/** Merge reviewer edits over AI content - mirrors the backend effectiveContent(). */
 function effectiveContent(report: { aiGeneratedContent: DetailedReport['aiGeneratedContent']; reviewerEditedContent?: Partial<DetailedReport['aiGeneratedContent']> | null }): DetailedReport['aiGeneratedContent'] {
   return { ...report.aiGeneratedContent, ...(report.reviewerEditedContent ?? {}) };
 }
@@ -47,7 +47,7 @@ function ReviewContent({ id }: { id: string }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   // Editable fields (executive summary, architecture analysis, recommendations,
-  // assumptions, reviewer notes) — the fields the backend edit endpoint accepts.
+  // assumptions, reviewer notes) - the fields the backend edit endpoint accepts.
   const [executiveSummary, setExecutiveSummary] = useState('');
   const [architectureAnalysis, setArchitectureAnalysis] = useState('');
   const [finalRecommendations, setFinalRecommendations] = useState('');
@@ -173,7 +173,7 @@ function ReviewContent({ id }: { id: string }) {
     if (!window.confirm('Approve this report? This generates the final PDF and emails it to the customer.')) return;
     await run('approve', async () => {
       const res = await api.post<{ approved: boolean; delivered: boolean }>(`/api/admin/reports/${latestReport.id}/approve`);
-      setNotice(res.delivered ? 'Approved and delivered to the customer.' : 'Approved. Delivery email could not be sent — use "Send report".');
+      setNotice(res.delivered ? 'Approved and delivered to the customer.' : 'Approved. Delivery email could not be sent - use "Send report".');
     });
   }
 
@@ -182,7 +182,7 @@ function ReviewContent({ id }: { id: string }) {
     await run('changes', async () => {
       await api.post(`/api/admin/reports/${latestReport.id}/request-changes`, { message: changeMessage.trim() });
       setChangeMessage('');
-      setNotice('Changes requested — the customer was emailed.');
+      setNotice('Changes requested - the customer was emailed.');
     });
   }
 
@@ -302,7 +302,7 @@ function ReviewContent({ id }: { id: string }) {
             {fileUrl ? (
               assessment.file?.contentType === 'application/pdf' ? (
                 // Signed URL (firebase) or an object URL over the API's raw
-                // bytes (local) — both open in a new tab.
+                // bytes (local) - both open in a new tab.
                 <a href={fileUrl} target="_blank" rel="noreferrer" className="btn-secondary w-full">
                   Open PDF diagram
                 </a>
@@ -312,7 +312,7 @@ function ReviewContent({ id }: { id: string }) {
               )
             ) : assessment.file ? (
               <p className="text-sm text-slate-500">
-                Diagram attached ({assessment.file.originalName}) — could not load the diagram.
+                Diagram attached ({assessment.file.originalName}) - could not load the diagram.
               </p>
             ) : (
               <p className="text-sm text-slate-500">No diagram attached.</p>
