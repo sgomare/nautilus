@@ -46,9 +46,13 @@ export default function DashboardPage() {
 
   const list = assessments ?? [];
   const completed = list.filter((a) =>
-    ['Preliminary Ready', 'Awaiting Payment', 'Paid', 'Generating Detailed Report', 'Pending Human Review', 'Changes Requested', 'Approved', 'Delivered'].includes(a.status)
+    ['Preliminary Ready', 'Awaiting Payment', 'Paid', 'Generating Detailed Report', 'Generating Executive Report', 'Pending Human Review', 'Changes Requested', 'Approved', 'Delivered'].includes(a.status)
   ).length;
-  const awaitingReview = list.filter((a) => ['pending', 'in_review'].includes(a.detailedReviewStatus ?? '')).length;
+  const awaitingReview = list.filter(
+    (a) =>
+      ['pending', 'in_review'].includes(a.detailedReviewStatus ?? '') ||
+      ['pending', 'in_review'].includes(a.executiveReviewStatus ?? '')
+  ).length;
   const purchased = list.filter((a) => a.paymentStatus === 'paid').length;
 
   return (
@@ -82,7 +86,13 @@ export default function DashboardPage() {
           <StatCard
             label="Purchased reports"
             value={assessments ? purchased : '-'}
-            hint={pricing ? `Detailed: ${formatUsd(pricing.tiers.detailed.priceUsd)} · Expert: ${formatUsd(pricing.tiers.expert.priceUsd)}` : undefined}
+            hint={
+              pricing
+                ? `Detailed: ${formatUsd(pricing.tiers.detailed.priceUsd)} · Executive: ${formatUsd(
+                    pricing.tiers.executive.priceUsd
+                  )} · Expert: ${formatUsd(pricing.tiers.expert.priceUsd)}`
+                : undefined
+            }
           />
         </div>
 
@@ -127,6 +137,9 @@ export default function DashboardPage() {
                           {a.title}
                         </Link>
                         {a.companyName && <p className="text-xs text-slate-500">{a.companyName}</p>}
+                        {a.hasExecutive && (
+                          <span className="badge ml-2 bg-indigo-50 text-indigo-700">Executive report</span>
+                        )}
                       </td>
                       <td className="td whitespace-nowrap text-slate-500">{formatShortDate(a.createdAt)}</td>
                       <td className="td">
@@ -142,16 +155,24 @@ export default function DashboardPage() {
                         )}
                       </td>
                       <td className="td">
-                        {a.detailedReviewStatus ? (
-                          <span className="badge bg-purple-50 text-purple-700 capitalize">
-                            {a.detailedReviewStatus.replace('_', ' ')}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400">-</span>
-                        )}
+                        <div className="flex flex-wrap gap-1">
+                          {a.detailedReviewStatus && (
+                            <span className="badge bg-purple-50 text-purple-700 capitalize">
+                              {a.detailedReviewStatus.replace('_', ' ')}
+                            </span>
+                          )}
+                          {a.hasExecutive && a.executiveReviewStatus && (
+                            <span className="badge bg-indigo-50 text-indigo-700 capitalize">
+                              Executive · {a.executiveReviewStatus.replace('_', ' ')}
+                            </span>
+                          )}
+                          {!a.detailedReviewStatus && !a.executiveReviewStatus && (
+                            <span className="text-xs text-slate-400">-</span>
+                          )}
+                        </div>
                       </td>
                       <td className="td">
-                        {a.reportAvailable ? (
+                        {a.reportAvailable || a.hasExecutive ? (
                           <Link href={`/report?id=${a.id}`} className="link text-sm">
                             View report
                           </Link>

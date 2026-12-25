@@ -25,6 +25,7 @@ export default function AdminPage() {
 
   // Price editor state (administrators only)
   const [detailedPrice, setDetailedPrice] = useState('');
+  const [executivePrice, setExecutivePrice] = useState('');
   const [expertPrice, setExpertPrice] = useState('');
   const [priceMsg, setPriceMsg] = useState<string | null>(null);
   const [priceError, setPriceError] = useState<string | null>(null);
@@ -47,6 +48,7 @@ export default function AdminPage() {
       .then((d) => {
         setPricing(d.pricing);
         setDetailedPrice(String(d.pricing.tiers.detailed.priceUsd));
+        setExecutivePrice(String(d.pricing.tiers.executive.priceUsd));
         setExpertPrice(String(d.pricing.tiers.expert.priceUsd));
       })
       .catch(() => undefined);
@@ -99,6 +101,7 @@ export default function AdminPage() {
     try {
       const res = await api.put<{ pricing: PricingConfig }>('/api/admin/pricing', {
         detailedPriceUsd: Number(detailedPrice),
+        executivePriceUsd: Number(executivePrice),
         expertPriceUsd: Number(expertPrice),
       });
       setPricing(res.pricing);
@@ -239,10 +242,24 @@ export default function AdminPage() {
                 </div>
                 <div>
                   <label className="label" htmlFor="ep">
-                    Expert-reviewed report (USD)
+                    Executive report (USD)
                   </label>
                   <input
                     id="ep"
+                    type="number"
+                    min={1}
+                    className="input"
+                    value={executivePrice}
+                    onChange={(e) => setExecutivePrice(e.target.value)}
+                    disabled={!isAdmin}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="xp">
+                    Expert-reviewed report (USD)
+                  </label>
+                  <input
+                    id="xp"
                     type="number"
                     min={1}
                     className="input"
@@ -254,7 +271,11 @@ export default function AdminPage() {
                 {priceMsg && <Alert kind="success">{priceMsg}</Alert>}
                 {priceError && <Alert kind="error">{priceError}</Alert>}
                 {isAdmin ? (
-                  <button onClick={() => void savePricing()} disabled={savingPrices || !detailedPrice || !expertPrice} className="btn-primary w-full">
+                  <button
+                    onClick={() => void savePricing()}
+                    disabled={savingPrices || !detailedPrice || !executivePrice || !expertPrice}
+                    className="btn-primary w-full"
+                  >
                     {savingPrices ? 'Saving…' : 'Save pricing'}
                   </button>
                 ) : (

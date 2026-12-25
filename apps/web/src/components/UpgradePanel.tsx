@@ -2,9 +2,13 @@
 
 import { useState } from 'react';
 import type { PricingConfig } from '@nautilus/shared';
+import { DEFAULT_DETAILED_PRICE_USD, DEFAULT_EXECUTIVE_PRICE_USD, DEFAULT_EXPERT_PRICE_USD } from '@nautilus/shared';
 import { api, ApiError } from '@/lib/api';
 import { formatUsd } from '@/lib/format';
 import { Alert, Spinner } from './ui';
+
+/** Purchasable report tiers (the free tier is not part of this upsell). */
+type PurchasableTier = 'detailed' | 'executive' | 'expert';
 
 interface UpgradePanelProps {
   assessmentId: string;
@@ -18,11 +22,11 @@ interface UpgradePanelProps {
  * simulated payments.
  */
 export function UpgradePanel({ assessmentId, pricing, onCompleted }: UpgradePanelProps) {
-  const [busyTier, setBusyTier] = useState<'detailed' | 'expert' | null>(null);
+  const [busyTier, setBusyTier] = useState<PurchasableTier | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  async function startCheckout(tier: 'detailed' | 'expert') {
+  async function startCheckout(tier: PurchasableTier) {
     setBusyTier(tier);
     setError(null);
     setNotice(null);
@@ -55,8 +59,11 @@ export function UpgradePanel({ assessmentId, pricing, onCompleted }: UpgradePane
     }
   }
 
-  const detailedPrice = pricing?.tiers.detailed.priceUsd ?? 39;
-  const expertPrice = pricing?.tiers.expert.priceUsd ?? 149;
+  const detailedPrice = pricing?.tiers.detailed.priceUsd ?? DEFAULT_DETAILED_PRICE_USD;
+  const executivePrice = pricing?.tiers.executive.priceUsd ?? DEFAULT_EXECUTIVE_PRICE_USD;
+  const expertPrice = pricing?.tiers.expert.priceUsd ?? DEFAULT_EXPERT_PRICE_USD;
+  const executiveDescription =
+    pricing?.tiers.executive.description ?? 'A concise, decision-ready summary with weight cards and next steps';
 
   return (
     <section className="card overflow-hidden border-navy-200">
@@ -110,6 +117,25 @@ export function UpgradePanel({ assessmentId, pricing, onCompleted }: UpgradePane
             >
               {busyTier === 'detailed' && <Spinner className="h-4 w-4" />}
               {busyTier === 'detailed' ? 'Redirecting…' : 'Get Detailed Report'}
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold text-navy-900">Executive Report</p>
+                {/* Config descriptions can run long; clamp so the option cards stay compact. */}
+                <p className="line-clamp-2 text-xs text-slate-600">{executiveDescription}</p>
+              </div>
+              <p className="shrink-0 text-2xl font-bold text-navy-900">{formatUsd(executivePrice)}</p>
+            </div>
+            <button
+              onClick={() => void startCheckout('executive')}
+              disabled={busyTier !== null}
+              className="btn-secondary mt-3 w-full"
+            >
+              {busyTier === 'executive' && <Spinner className="h-4 w-4" />}
+              {busyTier === 'executive' ? 'Redirecting…' : 'Get Executive Report'}
             </button>
           </div>
 

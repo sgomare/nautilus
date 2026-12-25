@@ -7,8 +7,18 @@ import { api } from '@/lib/api';
 import { formatUsd } from '@/lib/format';
 import { LoadingBlock } from './ui';
 
-const TIER_ORDER: ('free' | 'detailed' | 'expert')[] = ['free', 'detailed', 'expert'];
+/** Display order of the tiers. Anything the API does not return is skipped, so
+ *  the grid always mirrors the pricing config rather than a hardcoded list. */
+const TIER_ORDER: (keyof PricingConfig['tiers'])[] = ['free', 'detailed', 'executive', 'expert'];
 
+/**
+ * Pricing tier cards.
+ *
+ * Layout is 2x2 from `md` and four across at `xl`. The type scale steps down at
+ * `xl` (and the padding tightens) so the hero plus the cards still fit the
+ * first viewport on the pricing page, where the block is vertically centered
+ * inside `min-h-[calc(100vh-4rem)]`.
+ */
 export function PricingCards({ ctaHref = '/register', compact = false }: { ctaHref?: string; compact?: boolean }) {
   const [pricing, setPricing] = useState<PricingConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,15 +39,17 @@ export function PricingCards({ ctaHref = '/register', compact = false }: { ctaHr
   }
   if (!pricing) return <LoadingBlock label="Loading pricing…" />;
 
+  const tiers = TIER_ORDER.map((key) => pricing.tiers[key]).filter((tier): tier is TierPricing => Boolean(tier));
+  const bodyText = compact ? 'text-xs leading-snug' : 'text-[13px] leading-snug lg:text-sm xl:text-xs';
+
   return (
-    <div className={`grid gap-6 ${compact ? 'md:grid-cols-3' : 'md:grid-cols-3'}`}>
-      {TIER_ORDER.map((key) => {
-        const tier: TierPricing = pricing.tiers[key];
-        const featured = key === 'detailed';
+    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4 xl:gap-4">
+      {tiers.map((tier) => {
+        const featured = tier.tier === 'detailed';
         return (
           <div
-            key={key}
-            className={`card relative flex flex-col p-5 ${
+            key={tier.tier}
+            className={`card relative flex flex-col ${compact ? 'p-4' : 'p-5 xl:p-4'} ${
               featured ? 'border-blue-600 shadow-card-lg ring-1 ring-blue-600' : ''
             }`}
           >
@@ -51,17 +63,17 @@ export function PricingCards({ ctaHref = '/register', compact = false }: { ctaHr
               {tier.priceUsd === 0 ? 'Free' : formatUsd(tier.priceUsd)}
               {tier.priceUsd > 0 && <span className="text-sm font-medium text-slate-500"> / report</span>}
             </p>
-            <p className="mt-2 flex-1 text-[13px] leading-snug text-slate-600 lg:text-sm">{tier.description}</p>
-            <ul className="mt-2 space-y-1 lg:space-y-1.5">
+            <p className={`mt-2 flex-1 ${bodyText}`}>{tier.description}</p>
+            <ul className="mt-2 space-y-1 xl:space-y-0.5">
               {tier.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-[13px] leading-snug text-slate-700 lg:text-sm">
+                <li key={f} className={`flex items-start gap-2 ${bodyText}`}>
                   <span className="mt-0.5 text-green-600">✓</span>
                   <span>{f}</span>
                 </li>
               ))}
             </ul>
-            <Link href={ctaHref} className={`mt-4 w-full ${featured ? 'btn-primary' : 'btn-secondary'}`}>
-              {key === 'free' ? 'Start free assessment' : `Get ${tier.name}`}
+            <Link href={ctaHref} className={`mt-4 w-full xl:mt-3 ${featured ? 'btn-primary' : 'btn-secondary'}`}>
+              {tier.tier === 'free' ? 'Start free assessment' : `Get ${tier.name}`}
             </Link>
           </div>
         );

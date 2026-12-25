@@ -2,6 +2,7 @@
 
 import type { DetailedReportContent, MoneyFigure } from '@nautilus/shared';
 import { formatMoney } from '@/lib/format';
+import { MermaidBlock } from './MermaidBlock';
 
 // ==============================================================================
 // Renders the effective detailed report content (AI + human-reviewed).
@@ -163,6 +164,14 @@ export function ReportViewer({ content }: { content: DetailedReportContent }) {
             <List items={content.targetArchitecture.proposedChanges} />
           </div>
         </div>
+        {content.targetArchitecture.mermaidDiagram && (
+          <div className="mt-4">
+            <h3 className="text-xs font-semibold uppercase text-slate-500">Refined target architecture (Mermaid)</h3>
+            <div className="mt-2">
+              <MermaidBlock source={content.targetArchitecture.mermaidDiagram} />
+            </div>
+          </div>
+        )}
         {content.targetArchitecture.migrationNotes && (
           <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
             <span className="font-semibold">Migration notes: </span>

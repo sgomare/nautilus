@@ -7,6 +7,7 @@ import type { Assessment, PricingConfig, PreliminaryReport } from '@nautilus/sha
 import { IN_FLIGHT_STATUSES, REVIEW_STATUS_LABELS, type ReviewStatus } from '@nautilus/shared';
 import { Shell } from '@/components/Shell';
 import { Alert, LoadingBlock, Spinner, StatusBadge } from '@/components/ui';
+import { ExecutiveViewer, type ExecutiveReportView } from '@/components/ExecutiveViewer';
 import { UpgradePanel } from '@/components/UpgradePanel';
 import { useAuth } from '@/lib/auth';
 import { api, ApiError } from '@/lib/api';
@@ -220,6 +221,20 @@ function DetailedStatusView({ detailed }: { detailed: DetailedViewData }) {
   return null;
 }
 
+/** Shown while an approved executive report is still in the review pipeline. */
+function ExecutiveStatusView({ executive }: { executive: ExecutiveReportView }) {
+  const label = REVIEW_STATUS_LABELS[executive.reviewStatus] ?? executive.reviewStatus;
+  return (
+    <section className="card p-6">
+      <h2 className="section-title mb-2">Executive report</h2>
+      <Alert kind="info">
+        {executive.message ??
+          `Your executive report is being reviewed by a human expert (status: ${label}). You will be emailed as soon as it is approved - and you can also view it here afterwards.`}
+      </Alert>
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -238,6 +253,8 @@ interface AssessmentDetailResponse {
         rawResponse?: unknown;
       }
     | null;
+  /** Executive report. `content` is only present once approved (staff always). */
+  executive?: ExecutiveReportView | null;
 }
 
 function AssessmentContent({ id }: { id: string }) {
@@ -315,8 +332,15 @@ function AssessmentContent({ id }: { id: string }) {
     );
   }
 
-  const { assessment, preliminary, detailed } = data;
+  const { assessment, preliminary, detailed, executive } = data;
   const inFlight = IN_FLIGHT_STATUSES.includes(assessment.status);
+  // The executive deliverable replaces the detailed report when it is visible.
+  const executiveContent = executive?.content ?? null;
+  const hasPaidReport = Boolean(detailed || executive);
+  const reportNoun =
+    assessment.status === 'Generating Executive Report' || assessment.purchasedTier === 'executive'
+      ? 'executive report'
+      : 'detailed report';
 
   return (
     <div className="container-page max-w-4xl py-10">
@@ -335,7 +359,7 @@ function AssessmentContent({ id }: { id: string }) {
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <StatusBadge status={assessment.status} />
-          {detailed && (
+          {hasPaidReport && (
             <Link href={`/report?id=${assessment.id}`} className="link text-sm">
               View report page →
             </Link>
@@ -364,8 +388,8 @@ function AssessmentContent({ id }: { id: string }) {
             {assessment.status === 'Analyzing' || assessment.status === 'Submitted'
               ? 'AI is analyzing your architecture…'
               : assessment.status === 'Paid'
-                ? 'Payment confirmed - preparing your detailed report…'
-                : 'Generating your detailed report…'}
+                ? `Payment confirmed - preparing your ${reportNoun}…`
+                : `Generating your ${reportNoun}…`}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
             This usually takes under two minutes. This page updates automatically - feel free to keep it open.
@@ -380,11 +404,28 @@ function AssessmentContent({ id }: { id: string }) {
         </div>
       )}
 
-      {/* Paid report status */}
-      {detailed && !inFlight && <div className="mt-6"><DetailedStatusView detailed={detailed} /></div>}
+      {/* Paid report: an approved executive report takes precedence over the
+          detailed deliverable, which the customer does not see inline here. */}
+      {!inFlight && executiveContent && (
+        <div className="mt-6">
+          <ExecutiveViewer content={executiveContent} />
+        </div>
+      )}
 
-      {/* Upgrade panel - shown when there is no paid detailed report yet */}
-      {!detailed && preliminary && !inFlight && (
+      {!inFlight && !executiveContent && executive && (
+        <div className="mt-6">
+          <ExecutiveStatusView executive={executive} />
+        </div>
+      )}
+
+      {!inFlight && !executive && detailed && (
+        <div className="mt-6">
+          <DetailedStatusView detailed={detailed} />
+        </div>
+      )}
+
+      {/* Upgrade panel - shown when there is no paid report yet */}
+      {!hasPaidReport && preliminary && !inFlight && (
         <div className="mt-8">
           <UpgradePanel assessmentId={assessment.id} pricing={pricing} onCompleted={() => void load()} />
         </div>

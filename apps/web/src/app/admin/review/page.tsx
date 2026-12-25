@@ -7,6 +7,8 @@ import type {
   Assessment,
   AuditLog,
   DetailedReport,
+  ExecutiveReport,
+  ExecutiveReportContent,
   Payment,
   PreliminaryReport,
   ReviewComment,
@@ -15,6 +17,7 @@ import type {
 import { REVIEW_STATUS_LABELS } from '@nautilus/shared';
 import { Shell } from '@/components/Shell';
 import { Alert, LoadingBlock, Spinner, StatusBadge } from '@/components/ui';
+import { ExecutiveViewer } from '@/components/ExecutiveViewer';
 import { ReportViewer } from '@/components/ReportViewer';
 import { useAuth, useIsStaff } from '@/lib/auth';
 import { api, ApiError } from '@/lib/api';
@@ -26,6 +29,8 @@ interface AdminBundle {
   user: UserProfile | null;
   preliminaryReports: PreliminaryReport[];
   detailedReports: (Omit<DetailedReport, 'id'> & { id: string; rawResponse?: unknown })[];
+  /** Optional so the page keeps working against an API that has not shipped it yet. */
+  executiveReports?: (Omit<ExecutiveReport, 'id'> & { id: string; rawResponse?: unknown })[];
   payments: (Omit<Payment, 'id'> & { id: string })[];
   timeline: (Omit<AuditLog, 'logId'> & { logId: string })[];
 }
@@ -33,6 +38,13 @@ interface AdminBundle {
 /** Merge reviewer edits over AI content - mirrors the backend effectiveContent(). */
 function effectiveContent(report: { aiGeneratedContent: DetailedReport['aiGeneratedContent']; reviewerEditedContent?: Partial<DetailedReport['aiGeneratedContent']> | null }): DetailedReport['aiGeneratedContent'] {
   return { ...report.aiGeneratedContent, ...(report.reviewerEditedContent ?? {}) };
+}
+
+/** Same merge for the executive report (its AI content lives in `content`). */
+function effectiveExecutiveContent(
+  report: { content: ExecutiveReportContent; reviewerEditedContent?: Partial<ExecutiveReportContent> | null }
+): ExecutiveReportContent {
+  return { ...report.content, ...(report.reviewerEditedContent ?? {}) };
 }
 
 function ReviewContent({ id }: { id: string }) {
@@ -56,6 +68,14 @@ function ReviewContent({ id }: { id: string }) {
   const [comment, setComment] = useState('');
   const [changeMessage, setChangeMessage] = useState('');
   const [dirty, setDirty] = useState(false);
+
+  // Executive report editor (headline, summary, recommended next steps).
+  const [execHeadline, setExecHeadline] = useState('');
+  const [execSummary, setExecSummary] = useState('');
+  const [execNextSteps, setExecNextSteps] = useState('');
+  const [execReviewerNotes, setExecReviewerNotes] = useState('');
+  const [execComment, setExecComment] = useState('');
+  const [execChangeMessage, setExecChangeMessage] = useState('');
 
   const isAdmin = profile?.role === 'administrator';
 
@@ -84,6 +104,14 @@ function ReviewContent({ id }: { id: string }) {
         setAssumptions((content.assumptions ?? []).join('\n'));
         setReviewerNotes(latest.reviewerNotes ?? '');
         setDirty(false);
+      }
+      const executiveReport = b.executiveReports?.[0];
+      if (executiveReport) {
+        const execContent = effectiveExecutiveContent(executiveReport);
+        setExecHeadline(execContent.headline ?? '');
+        setExecSummary(execContent.summary ?? '');
+        setExecNextSteps((execContent.recommendedNextSteps ?? []).join('\n'));
+        setExecReviewerNotes(executiveReport.reviewerNotes ?? '');
       }
     });
   }, [load]);
@@ -132,6 +160,7 @@ function ReviewContent({ id }: { id: string }) {
   }, [bundle?.assessment.file, id]);
 
   const latestReport = bundle?.detailedReports[0] ?? null;
+  const latestExecutive = bundle?.executiveReports?.[0] ?? null;
 
   async function run(action: string, fn: () => Promise<void>) {
     setBusy(action);
@@ -202,14 +231,14 @@ function ReviewContent({ id }: { id: string }) {
     });
   }
 
-  async function previewPdf() {
-    if (!latestReport) return;
+  /** Generate a PDF preview from current content and open it in a new tab. */
+  async function openPdfPreview(apiPath: string) {
     setBusy('preview');
     try {
       const { firebaseAuth } = await import('@/lib/firebase');
       const idToken = firebaseAuth?.currentUser ? await firebaseAuth.currentUser.getIdToken() : null;
       const res = await fetch(
-        `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080').replace(/\/$/, '')}/api/admin/reports/${latestReport.id}/pdf/preview`,
+        `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080').replace(/\/$/, '')}/api/admin/${apiPath}`,
         { headers: idToken ? { Authorization: `Bearer ${idToken}` } : {} }
       );
       if (!res.ok) throw new ApiError('Preview generation failed', res.status);
@@ -224,8 +253,90 @@ function ReviewContent({ id }: { id: string }) {
     }
   }
 
-  async function regenerate(workflow: 'preliminary' | 'detailed') {
-    if (!window.confirm(`Re-run the ${workflow} AI workflow? ${workflow === 'detailed' ? 'This replaces the current detailed report draft.' : ''}`)) return;
+  function previewPdf() {
+    if (!latestReport) return;
+    void openPdfPreview(`reports/${latestReport.id}/pdf/preview`);
+  }
+
+  function previewExecutivePdf() {
+    if (!latestExecutive) return;
+    void openPdfPreview(`executive-reports/${latestExecutive.id}/pdf/preview`);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Executive report actions - the same lifecycle as the detailed report, on
+  // the mirrored /api/admin/executive-reports endpoints.
+  // ---------------------------------------------------------------------------
+
+  async function saveExecutiveEdits() {
+    if (!latestExecutive) return;
+    await run('exec-save', async () => {
+      const current = effectiveExecutiveContent(latestExecutive);
+      const content: Record<string, unknown> = {};
+      if (execHeadline !== current.headline) content.headline = execHeadline;
+      if (execSummary !== current.summary) content.summary = execSummary;
+      const steps = execNextSteps.split('\n').map((s) => s.trim()).filter(Boolean);
+      if (JSON.stringify(steps) !== JSON.stringify(current.recommendedNextSteps ?? [])) content.recommendedNextSteps = steps;
+      await api.patch(`/api/admin/executive-reports/${latestExecutive.id}`, {
+        content: Object.keys(content).length ? content : undefined,
+        reviewerNotes: execReviewerNotes,
+        comment: execComment.trim() || undefined,
+      });
+      setExecComment('');
+      setNotice('Executive report saved.');
+    });
+  }
+
+  async function approveExecutive() {
+    if (!latestExecutive) return;
+    if (!window.confirm('Approve this executive report? This generates the final PDF and emails it to the customer.')) return;
+    await run('exec-approve', async () => {
+      const res = await api.post<{ approved: boolean; delivered: boolean }>(
+        `/api/admin/executive-reports/${latestExecutive.id}/approve`
+      );
+      setNotice(
+        res.delivered
+          ? 'Executive report approved and delivered to the customer.'
+          : 'Approved. Delivery email could not be sent - use "Send report".'
+      );
+    });
+  }
+
+  async function requestExecutiveChanges() {
+    if (!latestExecutive || !execChangeMessage.trim()) return;
+    await run('exec-changes', async () => {
+      await api.post(`/api/admin/executive-reports/${latestExecutive.id}/request-changes`, {
+        message: execChangeMessage.trim(),
+      });
+      setExecChangeMessage('');
+      setNotice('Changes requested on the executive report - the customer was emailed.');
+    });
+  }
+
+  async function resumeExecutive() {
+    if (!latestExecutive) return;
+    await run('exec-resume', async () => {
+      await api.post(`/api/admin/executive-reports/${latestExecutive.id}/resume`);
+      setNotice('Executive review resumed.');
+    });
+  }
+
+  async function sendExecutiveReport() {
+    if (!latestExecutive) return;
+    await run('exec-send', async () => {
+      await api.post(`/api/admin/executive-reports/${latestExecutive.id}/send`);
+      setNotice('Executive report email sent.');
+    });
+  }
+
+  async function regenerate(workflow: 'preliminary' | 'detailed' | 'executive') {
+    const replaces =
+      workflow === 'detailed'
+        ? 'This replaces the current detailed report draft.'
+        : workflow === 'executive'
+          ? 'This replaces the current executive report draft.'
+          : '';
+    if (!window.confirm(`Re-run the ${workflow} AI workflow? ${replaces}`)) return;
     await run('regen', async () => {
       await api.post(`/api/admin/assessments/${id}/regenerate`, { reportType: workflow });
       setNotice(`Regeneration queued (${workflow}).`);
@@ -258,6 +369,7 @@ function ReviewContent({ id }: { id: string }) {
   }
 
   const { assessment, user: customer, preliminaryReports, detailedReports, payments, timeline } = bundle;
+  const executiveReports = bundle.executiveReports ?? [];
 
   return (
     <div className="container-page max-w-6xl py-10">
@@ -278,6 +390,11 @@ function ReviewContent({ id }: { id: string }) {
           {latestReport && (
             <span className="badge bg-purple-50 text-purple-700">
               Review: {REVIEW_STATUS_LABELS[latestReport.reviewStatus] ?? latestReport.reviewStatus}
+            </span>
+          )}
+          {latestExecutive && (
+            <span className="badge bg-indigo-50 text-indigo-700">
+              Executive: {REVIEW_STATUS_LABELS[latestExecutive.reviewStatus] ?? latestExecutive.reviewStatus}
             </span>
           )}
         </div>
@@ -574,6 +691,174 @@ function ReviewContent({ id }: { id: string }) {
                 <div className="mt-6 border-t border-slate-200 pt-4">
                   <h3 className="mb-3 text-sm font-bold text-navy-900">Full report preview (effective content)</h3>
                   <ReportViewer content={effectiveContent(latestReport)} />
+                </div>
+              </section>
+            )
+          )}
+
+          {/* Executive report - same lifecycle as the detailed report, on the
+              mirrored /api/admin/executive-reports endpoints. */}
+          {executiveReports.length === 0 ? (
+            <section className="card p-6">
+              <h2 className="section-title">Executive report</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                No executive report has been generated yet. It is generated after an executive-tier payment is
+                verified, or you can trigger it manually below.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button onClick={() => void regenerate('executive')} disabled={busy === 'regen'} className="btn-secondary btn-sm">
+                  {busy === 'regen' && <Spinner className="h-3 w-3" />} Generate executive report
+                </button>
+              </div>
+            </section>
+          ) : (
+            latestExecutive && (
+              <section className="card p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="section-title">Executive report editor</h2>
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={previewExecutivePdf} disabled={busy === 'preview'} className="btn-secondary btn-sm">
+                      {busy === 'preview' && <Spinner className="h-3 w-3" />} Preview PDF
+                    </button>
+                    {latestExecutive.reviewStatus === 'changes_requested' ? (
+                      <button onClick={() => void resumeExecutive()} disabled={busy === 'exec-resume'} className="btn-secondary btn-sm">
+                        Resume review
+                      </button>
+                    ) : latestExecutive.reviewStatus !== 'approved' ? (
+                      <button onClick={() => void approveExecutive()} disabled={busy === 'exec-approve'} className="btn-primary btn-sm">
+                        {busy === 'exec-approve' && <Spinner className="h-3 w-3" />} Approve &amp; deliver
+                      </button>
+                    ) : (
+                      <button onClick={() => void sendExecutiveReport()} disabled={busy === 'exec-send'} className="btn-primary btn-sm">
+                        {busy === 'exec-send' && <Spinner className="h-3 w-3" />} Send report
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {latestExecutive.reviewStatus === 'approved' && (
+                  <div className="mt-4">
+                    <Alert kind="success">
+                      Approved {latestExecutive.approvedAt ? formatShortDate(latestExecutive.approvedAt) : ''}
+                      {latestExecutive.deliveredAt
+                        ? ` · delivered ${formatShortDate(latestExecutive.deliveredAt)}`
+                        : ' · not yet delivered'}
+                    </Alert>
+                  </div>
+                )}
+
+                {/* Editable fields (the ones the executive edit schema accepts) */}
+                <div className="mt-5 space-y-5">
+                  <div>
+                    <label className="label" htmlFor="execHeadline">
+                      Headline
+                    </label>
+                    <input
+                      id="execHeadline"
+                      className="input"
+                      value={execHeadline}
+                      onChange={(e) => setExecHeadline(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="execSummary">
+                      Summary
+                    </label>
+                    <textarea
+                      id="execSummary"
+                      className="input min-h-[140px] font-mono text-xs"
+                      value={execSummary}
+                      onChange={(e) => setExecSummary(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="execSteps">
+                      Recommended next steps (one per line)
+                    </label>
+                    <textarea
+                      id="execSteps"
+                      className="input min-h-[110px] font-mono text-xs"
+                      value={execNextSteps}
+                      onChange={(e) => setExecNextSteps(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="execNotes">
+                      Reviewer notes (internal)
+                    </label>
+                    <textarea
+                      id="execNotes"
+                      className="input min-h-[70px]"
+                      value={execReviewerNotes}
+                      onChange={(e) => setExecReviewerNotes(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="min-w-[240px] flex-1">
+                      <label className="label" htmlFor="execComment">
+                        Add a review comment (optional)
+                      </label>
+                      <input
+                        id="execComment"
+                        className="input"
+                        placeholder="e.g. Tightened the risk language"
+                        value={execComment}
+                        onChange={(e) => setExecComment(e.target.value)}
+                      />
+                    </div>
+                    <button onClick={() => void saveExecutiveEdits()} disabled={busy === 'exec-save'} className="btn-primary">
+                      {busy === 'exec-save' && <Spinner className="h-4 w-4" />}
+                      Save edits
+                    </button>
+                  </div>
+
+                  {latestExecutive.reviewStatus !== 'approved' && latestExecutive.reviewStatus !== 'changes_requested' && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+                      <label className="label text-amber-900" htmlFor="execChangeMsg">
+                        Request additional information from the customer
+                      </label>
+                      <div className="flex flex-wrap gap-3">
+                        <input
+                          id="execChangeMsg"
+                          className="input flex-1"
+                          placeholder="e.g. Please confirm the monthly document volumes…"
+                          value={execChangeMessage}
+                          onChange={(e) => setExecChangeMessage(e.target.value)}
+                        />
+                        <button
+                          onClick={() => void requestExecutiveChanges()}
+                          disabled={busy === 'exec-changes' || !execChangeMessage.trim()}
+                          className="btn-secondary"
+                        >
+                          {busy === 'exec-changes' && <Spinner className="h-4 w-4" />} Request changes
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Review comments */}
+                {latestExecutive.reviewComments?.length > 0 && (
+                  <div className="mt-6 border-t border-slate-200 pt-4">
+                    <h3 className="text-sm font-bold text-navy-900">Review comments</h3>
+                    <ul className="mt-2 space-y-2">
+                      {latestExecutive.reviewComments.map((c: ReviewComment, i: number) => (
+                        <li key={i} className="rounded-lg bg-slate-50 p-3 text-sm">
+                          <p className="text-xs text-slate-500">
+                            {c.authorEmail} · {formatShortDate(c.createdAt)}
+                          </p>
+                          <p className="mt-1 text-slate-700">{c.comment}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Full rendered preview of the effective executive content */}
+                <div className="mt-6 border-t border-slate-200 pt-4">
+                  <h3 className="mb-3 text-sm font-bold text-navy-900">Executive preview (effective content)</h3>
+                  <ExecutiveViewer content={effectiveExecutiveContent(latestExecutive)} />
                 </div>
               </section>
             )

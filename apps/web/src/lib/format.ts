@@ -61,6 +61,11 @@ const STATUS_STYLES: Record<AssessmentStatus, StatusStyle> = {
     className: 'bg-blue-50 text-blue-700',
     dot: 'bg-blue-500 animate-pulse',
   },
+  'Generating Executive Report': {
+    label: 'Generating executive report…',
+    className: 'bg-blue-50 text-blue-700',
+    dot: 'bg-blue-500 animate-pulse',
+  },
   'Pending Human Review': { label: 'Pending human review', className: 'bg-purple-50 text-purple-700' },
   'Changes Requested': { label: 'Changes requested', className: 'bg-orange-50 text-orange-700' },
   Approved: { label: 'Approved', className: 'bg-green-50 text-green-700' },
