@@ -35,6 +35,16 @@ const schema = z.object({
   GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
   AI_MOCK: z.enum(['true', 'false']).default('false'),
 
+  // AI provider selection. 'gemini' = Google Gemini API (above). 'openai' =
+  // any OpenAI-compatible /chat/completions endpoint (vLLM, Ollama's OpenAI
+  // shim, LM Studio, LocalAI, ...) - including a local LLM server. The endpoint
+  // must support JSON response formats; vision inputs are sent as data URIs.
+  AI_PROVIDER: z.enum(['gemini', 'openai']).default('gemini'),
+  AI_BASE_URL: z.string().default(''), // e.g. http://10.0.20.12:8787/v1
+  AI_MODEL: z.string().default(''), // optional; auto-detected from GET /models when empty
+  AI_API_KEY: z.string().default(''), // optional bearer token for the endpoint
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(300_000),
+
   // Stripe
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
@@ -75,7 +85,9 @@ export const env = {
 
 export const features = {
   isProduction: env.NODE_ENV === 'production',
-  aiConfigured: Boolean(env.GEMINI_API_KEY),
+  aiProvider: env.AI_MOCK === 'true' ? ('mock' as const) : env.AI_PROVIDER,
+  aiConfigured:
+    Boolean(env.GEMINI_API_KEY) || (env.AI_PROVIDER === 'openai' && Boolean(env.AI_BASE_URL)),
   aiMock: env.AI_MOCK === 'true',
   stripeConfigured: Boolean(env.STRIPE_SECRET_KEY),
   stripeWebhookConfigured: Boolean(env.STRIPE_WEBHOOK_SECRET),

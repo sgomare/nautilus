@@ -104,7 +104,7 @@ nautilus/
 |---|---|
 | **1. Foundations** | npm workspaces monorepo (`packages/shared`, `apps/api`, `apps/web`); shared domain types and zod schemas; Firebase project configuration (Auth, Firestore, Storage, Admin SDK); `firestore.rules` / `storage.rules` / composite indexes. Verified by `typecheck` across all workspaces. |
 | **2. Backend core** | Auth middleware (Firebase ID token verification) and RBAC (`customer` / `administrator` / `reviewer`); full assessment lifecycle API with a 12-status state machine (`Draft → Submitted → Analyzing → Preliminary Ready → Awaiting Payment → Paid → Generating Detailed Report → Pending Human Review → Changes Requested → Approved → Delivered → Failed`); audit log entry for every status change. |
-| **3. AI workflows** | Gemini multimodal analysis returning structured JSON, validated against zod schemas before persistence; deterministic mock mode (`AI_MOCK=true`) so the whole pipeline runs without API keys. |
+| **3. AI workflows** | Multimodal analysis returning structured JSON - via the Gemini API or any OpenAI-compatible endpoint (including a local LLM server, `AI_PROVIDER=openai` + `AI_BASE_URL`) - validated against zod schemas before persistence; deterministic mock mode (`AI_MOCK=true`) so the whole pipeline runs without any AI endpoint. |
 | **4. Payments + human review** | Stripe Checkout sessions and webhook handling with server-side amount/currency verification and idempotent event processing; admin review queue (approve / request changes / resume / resend); approval triggers PDFKit rendering and Resend email with a tokenized 72-hour download link. |
 | **5. Frontend + hardening** | Customer wizard (upload → context → track → report), admin review UI, vitest test suites, global + stricter rate limiting for AI/checkout endpoints, and account deletion with cascade cleanup. |
 
@@ -119,7 +119,7 @@ nautilus/
 - **Cloud Storage for Firebase**: only needed for the `firebase` storage driver (the default). Note: since **February 2026** this service requires the paid **Blaze** plan (no-cost usage tiers still apply). Setting `STORAGE_DRIVER=local` keeps the platform entirely on the free Spark plan.
 - A **Stripe account** - optional in development (`SIMULATE_PAYMENTS=true` covers the paid workflow without keys).
 - A **Resend account** - optional in development (email delivery is skipped without `RESEND_API_KEY`).
-- A **Gemini API key** - optional; set `AI_MOCK=true` to run the full pipeline on deterministic fixtures instead.
+- An **AI provider** - optional. Either a **Gemini API key** (`AI_PROVIDER=gemini`, the default), any **OpenAI-compatible endpoint** such as a local LLM server (`AI_PROVIDER=openai` plus `AI_BASE_URL=http://host:port/v1`), or `AI_MOCK=true` to run the full pipeline on deterministic fixtures without any endpoint.
 
 ---
 
@@ -191,7 +191,9 @@ npm run dev:web   # Next.js dev server on http://localhost:3000
 
 Two dev-only flags make the whole product flow testable without third-party accounts:
 
-- `AI_MOCK=true` - serves deterministic AI fixtures instead of calling Gemini.
+- `AI_MOCK=true` - serves deterministic AI fixtures instead of calling any AI provider.
+
+To run real analysis in dev, set `AI_PROVIDER=openai` with `AI_BASE_URL` pointing at any OpenAI-compatible endpoint (vLLM, Ollama's OpenAI shim, LM Studio, a local LLM server, ...) or `AI_PROVIDER=gemini` with a `GEMINI_API_KEY`. `AI_MODEL` is optional and auto-detected from `GET /models` when empty.
 - `SIMULATE_PAYMENTS=true` - serves a "Simulate payment" endpoint so the checkout → report → review workflow runs without Stripe keys.
 
 Both flags are **hard-refused in production**: with `NODE_ENV=production`, `apps/api` exits at startup if either is `true`.
@@ -231,7 +233,7 @@ node apps/api/dist/index.js     # entry point per apps/api package.json (main/st
 
 Deploy checklist:
 
-- Set all backend environment variables on the host (Firebase service-account credentials, `GEMINI_API_KEY`, Stripe keys, `RESEND_API_KEY`, etc.). Do **not** set `AI_MOCK` or `SIMULATE_PAYMENTS` - production refuses to start with them.
+- Set all backend environment variables on the host (Firebase service-account credentials, an AI provider - `GEMINI_API_KEY` or `AI_PROVIDER=openai` + `AI_BASE_URL` - Stripe keys, `RESEND_API_KEY`, etc.). Do **not** set `AI_MOCK` or `SIMULATE_PAYMENTS` - production refuses to start with them.
 - Set `CORS_ORIGINS` to your Hosting domain(s) (e.g. `https://your-site.web.app`).
 - Set `PUBLIC_APP_URL` to your Hosting domain (used in emails and Stripe redirects).
 - Point the Stripe webhook at `POST https://<your-api>/api/payments/webhook` and set `STRIPE_WEBHOOK_SECRET`.

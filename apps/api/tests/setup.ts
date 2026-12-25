@@ -20,6 +20,11 @@ process.env.RESEND_API_KEY = 're_test_123';
 process.env.EMAIL_FROM = 'Nautilus <test@nautilus.test>';
 process.env.ADMIN_EMAILS = 'admin@nautilus.test';
 process.env.AI_MOCK = 'true';
+// AI provider: the dev .env may point AI_PROVIDER at a local OpenAI-compatible
+// endpoint; tests always run against the mock client regardless.
+process.env.AI_PROVIDER = 'gemini';
+delete process.env.AI_BASE_URL;
+delete process.env.AI_MODEL;
 process.env.PUBLIC_APP_URL = 'http://localhost:3000';
 process.env.CORS_ORIGINS = 'http://localhost:3000';
 

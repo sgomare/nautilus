@@ -14,7 +14,17 @@ async function main(): Promise<void> {
     // eslint-disable-next-line no-console
     console.log(`🐚 Nautilus API listening on port ${env.PORT} (${env.NODE_ENV})`);
     // eslint-disable-next-line no-console
-    console.log(`   AI: ${features.aiConfigured ? env.GEMINI_MODEL : features.aiMock ? 'MOCK (dev fixtures)' : 'NOT CONFIGURED'}`);
+    console.log(
+      `   AI: ${
+        features.aiMock
+          ? 'MOCK (dev fixtures)'
+          : env.AI_PROVIDER === 'openai'
+            ? `OpenAI-compatible endpoint ${env.AI_BASE_URL || '(AI_BASE_URL not set)'} model=${env.AI_MODEL || 'auto-detect'}`
+            : features.aiConfigured
+              ? env.GEMINI_MODEL
+              : 'NOT CONFIGURED'
+      }`
+    );
     // eslint-disable-next-line no-console
     console.log(`   Payments: ${features.stripeConfigured ? 'Stripe Checkout' : features.simulatePayments ? 'SIMULATED (dev only)' : 'NOT CONFIGURED'}`);
     // eslint-disable-next-line no-console

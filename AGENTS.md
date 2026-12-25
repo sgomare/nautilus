@@ -32,6 +32,13 @@ Isolated implementation.
 Testing.
 Documentation.
 Independent review.
+
+Base 3i model requirement
+
+When delegating a task to Base 3i, the delegation prompt must include this instruction:
+"Use opencode model strata-dellR720xd/qwen4 to finish this."
+(strata-dellR720xd/qwen4 is the provider/model ID; the model display name is qwen4-35b-a3b-mx32-df.)
+
 Critical scheduling constraints
 Never leave the Dell R720xd idle while independent work is available.
 Never wait for Base 3i when useful local work can proceed.

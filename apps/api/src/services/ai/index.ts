@@ -1,5 +1,7 @@
 import { preliminaryAiSchema, detailedAiSchema, type PreliminaryAiOutput, type DetailedAiOutput, type Assessment, type PreliminaryReport } from '@nautilus/shared';
-import { generateStructured, type AiResult, type DiagramInput } from './gemini';
+import { env } from '../../config/env';
+import { generateStructured as generateGeminiStructured, type AiResult, type DiagramInput } from './gemini';
+import { generateStructured as generateOpenAiStructured } from './openai';
 import { preliminaryResponseSchema, detailedResponseSchema } from './schemas';
 import { preliminarySystemPrompt, preliminaryUserPrompt, detailedSystemPrompt, detailedUserPrompt } from './prompts';
 import { mockPreliminaryOutput, mockDetailedOutput } from './mock';
@@ -9,6 +11,12 @@ import { ApiError } from '../../utils/errors';
 // ==============================================================================
 // High-level AI workflows.
 // ==============================================================================
+
+// Provider dispatch: 'openai' routes to any OpenAI-compatible endpoint
+// (including a local LLM server); everything else uses the Gemini client.
+// Both clients honour AI_MOCK internally.
+const generateStructured =
+  env.AI_PROVIDER === 'openai' ? generateOpenAiStructured : generateGeminiStructured;
 
 async function loadDiagram(assessment: Assessment): Promise<DiagramInput> {
   if (!assessment.file) {

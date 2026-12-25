@@ -22,6 +22,7 @@ router.get('/health', (_req, res) => {
     features: {
       ai: features.aiConfigured || features.aiMock,
       aiMock: features.aiMock,
+      aiProvider: features.aiProvider,
       payments: features.stripeConfigured,
       simulatedPayments: features.simulatePayments,
       email: features.resendConfigured,
