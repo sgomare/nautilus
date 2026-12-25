@@ -71,7 +71,7 @@ router.delete(
       const assessment = aDoc.data() as Assessment;
       if (assessment.file?.path) storagePaths.push(assessment.file.path);
 
-      const related: string[] = ['preliminaryReports', 'detailedReports', 'payments', 'auditLogs'];
+      const related: string[] = ['preliminaryReports', 'detailedReports', 'executiveReports', 'payments', 'auditLogs'];
       const batch = db().batch();
       for (const collection of related) {
         const snap = await db().collection(collection).where('assessmentId', '==', aDoc.id).get();

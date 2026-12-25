@@ -121,6 +121,24 @@ export function UpgradePanel({ assessmentId, pricing, onCompleted }: UpgradePane
           </div>
 
           <div className="rounded-xl border border-slate-200 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-semibold text-navy-900">Expert-Reviewed Report</p>
+                <p className="text-xs text-slate-600">Detailed Report + hands-on expert validation &amp; refinement</p>
+              </div>
+              <p className="text-2xl font-bold text-navy-900">{formatUsd(expertPrice)}</p>
+            </div>
+            <button
+              onClick={() => void startCheckout('expert')}
+              disabled={busyTier !== null}
+              className="btn-navy mt-3 w-full"
+            >
+              {busyTier === 'expert' && <Spinner className="h-4 w-4" />}
+              {busyTier === 'expert' ? 'Redirecting…' : 'Get Expert-Reviewed Report'}
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="font-semibold text-navy-900">Executive Report</p>
@@ -136,24 +154,6 @@ export function UpgradePanel({ assessmentId, pricing, onCompleted }: UpgradePane
             >
               {busyTier === 'executive' && <Spinner className="h-4 w-4" />}
               {busyTier === 'executive' ? 'Redirecting…' : 'Get Executive Report'}
-            </button>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-semibold text-navy-900">Expert-Reviewed Report</p>
-                <p className="text-xs text-slate-600">Everything above + expert validation &amp; refinement</p>
-              </div>
-              <p className="text-2xl font-bold text-navy-900">{formatUsd(expertPrice)}</p>
-            </div>
-            <button
-              onClick={() => void startCheckout('expert')}
-              disabled={busyTier !== null}
-              className="btn-navy mt-3 w-full"
-            >
-              {busyTier === 'expert' && <Spinner className="h-4 w-4" />}
-              {busyTier === 'expert' ? 'Redirecting…' : 'Get Expert-Reviewed Report'}
             </button>
           </div>
 

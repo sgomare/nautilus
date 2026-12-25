@@ -117,5 +117,5 @@ export const AUDIT_ACTIONS = {
 // ==============================================================================
 
 export const DEFAULT_DETAILED_PRICE_USD = 39;
-export const DEFAULT_EXECUTIVE_PRICE_USD = 29;
+export const DEFAULT_EXECUTIVE_PRICE_USD = 199;
 export const DEFAULT_EXPERT_PRICE_USD = 149;

@@ -28,8 +28,31 @@ async function main(): Promise<void> {
     // eslint-disable-next-line no-console
     console.log('   ✅ Seeded config/pricing with default tier prices.');
   } else {
-    // eslint-disable-next-line no-console
-    console.log('   ℹ️  config/pricing already exists - leaving it untouched.');
+    // Merge in any tiers missing from a previously seeded document (e.g. the
+    // executive tier added after the first seed) so the stored config stays
+    // complete. Existing tier prices are never overwritten.
+    const stored = existing.data() as { tiers?: Record<string, unknown> };
+    const defaults = defaultPricing();
+    const missing = (Object.keys(defaults.tiers) as (keyof typeof defaults.tiers)[]).filter(
+      (tier) => !stored.tiers?.[tier]
+    );
+    if (missing.length > 0) {
+      await pricingRef.set(
+        {
+          tiers: {
+            ...stored.tiers,
+            ...Object.fromEntries(missing.map((tier) => [tier, defaults.tiers[tier]])),
+          },
+          updatedAt: nowIso(),
+        },
+        { merge: true }
+      );
+      // eslint-disable-next-line no-console
+      console.log(`   ✅ Merged missing tiers into config/pricing: ${missing.join(', ')}.`);
+    } else {
+      // eslint-disable-next-line no-console
+      console.log('   ℹ️  config/pricing already exists - leaving it untouched.');
+    }
   }
 
   // 2. Bootstrap staff roles.

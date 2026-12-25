@@ -57,14 +57,15 @@ export function defaultPricing(): PricingConfig {
         priceUsd: DEFAULT_EXECUTIVE_PRICE_USD,
         currency: 'usd',
         description:
-          'A concise, high-level brief for decision makers: verdict, weight cards, key findings with status, top risks and next steps - reviewed by a human expert before delivery.',
+          'The definitive answer for the decision maker: a clear go/no-go verdict and what it costs. Human expert review is included, so an experienced architect stands behind the verdict, not just the model. No jargon, one page.',
         features: [
           'Everything in Free Assessment',
-          'One-page executive verdict & summary',
+          'One-page go/no-go verdict & bottom line',
           'Weight cards: feasibility, ROI, complexity, top risk',
           'Key findings with strength / watch / critical status',
+          'Human expert review included: the verdict is signed off before delivery',
           'Top 3 risks & recommended next steps',
-          'Downloadable PDF after human review',
+          'Downloadable PDF after expert sign-off',
         ],
       },
       expert: {

@@ -33,7 +33,7 @@ async function seedPaidExecutivePayment(assessmentId: string, userId: string) {
   const ref = await fakeDb.collection('payments').add({
     userId,
     assessmentId,
-    amount: 29,
+    amount: 199,
     currency: 'usd',
     productTier: 'executive',
     stripeSessionId: null,
@@ -65,7 +65,7 @@ describe('Executive report workflow', () => {
     expect(payments.docs.length).toBe(1);
     const payment = payments.docs[0].data() as { productTier: string; amount: number };
     expect(payment.productTier).toBe('executive');
-    expect(payment.amount).toBe(29); // default executive price
+    expect(payment.amount).toBe(199); // default executive price
 
     const assessmentSnap = await fakeDb.collection('assessments').doc(assessmentId).get();
     expect((assessmentSnap.data() as { status: string }).status).toBe('Awaiting Payment');

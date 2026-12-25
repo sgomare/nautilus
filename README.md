@@ -1,6 +1,6 @@
 # Nautilus: AI Architecture & ROI Assessment Platform
 
-Nautilus is a full-stack B2B SaaS MVP that turns uploaded architecture diagrams into assessed, human-reviewed reports. Customers upload a diagram, instantly receive a free AI-generated preliminary assessment, and can upgrade to a paid report - a **$39 Detailed report** or a **$149 Expert-Reviewed report**. Paid reports pass through a human review queue before delivery, and the final PDF is delivered by email with a secure, tokenized download link.
+Nautilus is a full-stack B2B SaaS MVP that turns uploaded architecture diagrams into assessed, human-reviewed reports. Customers upload a diagram, instantly receive a free AI-generated preliminary assessment, and can upgrade to a paid report - a **$39 Detailed report** (full technical and financial assessment for architects, with a refined Mermaid target-architecture diagram), a **$149 Expert-Reviewed report** (the detailed assessment plus hands-on expert validation), or the flagship **$199 Executive report**: a one-page go/no-go verdict for decision makers, with human expert review included - an experienced architect stands behind the verdict, which is why it is the top tier. Paid reports pass through a human review queue before delivery, and the final PDF is delivered by email with a secure, tokenized download link. All AI output is deliberately concise: executives see a few weight cards and a status, architects get scannable sections with hard word caps.
 
 **Features**
 

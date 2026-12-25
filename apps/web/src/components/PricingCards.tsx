@@ -9,7 +9,7 @@ import { LoadingBlock } from './ui';
 
 /** Display order of the tiers. Anything the API does not return is skipped, so
  *  the grid always mirrors the pricing config rather than a hardcoded list. */
-const TIER_ORDER: (keyof PricingConfig['tiers'])[] = ['free', 'detailed', 'executive', 'expert'];
+const TIER_ORDER: (keyof PricingConfig['tiers'])[] = ['free', 'detailed', 'expert', 'executive'];
 
 /**
  * Pricing tier cards.
