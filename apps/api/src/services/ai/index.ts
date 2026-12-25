@@ -1,10 +1,10 @@
-import { preliminaryAiSchema, detailedAiSchema, type PreliminaryAiOutput, type DetailedAiOutput, type Assessment, type PreliminaryReport } from '@nautilus/shared';
+import { preliminaryAiSchema, detailedAiSchema, executiveAiSchema, type PreliminaryAiOutput, type DetailedAiOutput, type ExecutiveAiOutput, type Assessment, type PreliminaryReport } from '@nautilus/shared';
 import { env } from '../../config/env';
 import { generateStructured as generateGeminiStructured, type AiResult, type DiagramInput } from './gemini';
 import { generateStructured as generateOpenAiStructured } from './openai';
-import { preliminaryResponseSchema, detailedResponseSchema } from './schemas';
-import { preliminarySystemPrompt, preliminaryUserPrompt, detailedSystemPrompt, detailedUserPrompt } from './prompts';
-import { mockPreliminaryOutput, mockDetailedOutput } from './mock';
+import { preliminaryResponseSchema, detailedResponseSchema, executiveResponseSchema } from './schemas';
+import { preliminarySystemPrompt, preliminaryUserPrompt, detailedSystemPrompt, detailedUserPrompt, executiveSystemPrompt, executiveUserPrompt } from './prompts';
+import { mockPreliminaryOutput, mockDetailedOutput, mockExecutiveOutput } from './mock';
 import { downloadFile } from '../storage';
 import { ApiError } from '../../utils/errors';
 
@@ -55,5 +55,20 @@ export async function generateDetailed(
     responseSchema: detailedResponseSchema,
     validate: (value) => detailedAiSchema.parse(value),
     mock: mockDetailedOutput,
+  });
+}
+
+export async function generateExecutive(
+  assessment: Assessment,
+  preliminary: PreliminaryReport | null
+): Promise<AiResult<ExecutiveAiOutput>> {
+  const diagram = await loadDiagram(assessment);
+  return generateStructured<ExecutiveAiOutput>({
+    systemPrompt: executiveSystemPrompt(),
+    userPrompt: executiveUserPrompt(assessment, preliminary),
+    diagram,
+    responseSchema: executiveResponseSchema,
+    validate: (value) => executiveAiSchema.parse(value),
+    mock: mockExecutiveOutput,
   });
 }

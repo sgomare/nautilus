@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { DetailedReport } from '@nautilus/shared';
+import type { DetailedReport, ExecutiveReport } from '@nautilus/shared';
 import { asyncHandler } from '../utils/asyncHandler';
 import { ApiError } from '../utils/errors';
 import { db } from '../lib/firebase';
@@ -51,9 +51,14 @@ router.get(
     const token = String(req.query.token ?? '');
     if (!token) throw ApiError.unauthorized('Missing download token');
 
-    const snap = await db().collection('detailedReports').doc(req.params.id).get();
+    // Resolve the id against both report collections (detailed first, then
+    // executive) so one tokenized route serves every report type.
+    let snap = await db().collection('detailedReports').doc(req.params.id).get();
+    if (!snap.exists) {
+      snap = await db().collection('executiveReports').doc(req.params.id).get();
+    }
     if (!snap.exists) throw ApiError.notFound('Report not found');
-    const report = { id: snap.id, ...(snap.data() as Omit<DetailedReport, 'id'>) };
+    const report = { id: snap.id, ...(snap.data() as Omit<DetailedReport & ExecutiveReport, 'id'>) };
 
     if (report.reviewStatus !== 'approved' || !report.pdfPath) {
       throw ApiError.forbidden('This report is not approved for delivery yet.');

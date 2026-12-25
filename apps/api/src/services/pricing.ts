@@ -1,14 +1,18 @@
 import {
   DEFAULT_DETAILED_PRICE_USD,
+  DEFAULT_EXECUTIVE_PRICE_USD,
   DEFAULT_EXPERT_PRICE_USD,
   type PricingConfig,
+  type TierPricing,
 } from '@nautilus/shared';
 import { db } from '../lib/firebase';
 import { nowIso } from '../utils/asyncHandler';
 
 // ==============================================================================
 // Pricing configuration. Stored in Firestore (config/pricing) and editable by
-// administrators. Falls back to launch defaults when the document is absent.
+// administrators. Falls back to launch defaults when the document is absent,
+// and any tier missing from a stored document is merged from the defaults so
+// older documents stay compatible when new tiers ship.
 // ==============================================================================
 
 export function defaultPricing(): PricingConfig {
@@ -47,6 +51,22 @@ export function defaultPricing(): PricingConfig {
           'Downloadable PDF after human review',
         ],
       },
+      executive: {
+        tier: 'executive',
+        name: 'Executive Report',
+        priceUsd: DEFAULT_EXECUTIVE_PRICE_USD,
+        currency: 'usd',
+        description:
+          'A concise, high-level brief for decision makers: verdict, weight cards, key findings with status, top risks and next steps - reviewed by a human expert before delivery.',
+        features: [
+          'Everything in Free Assessment',
+          'One-page executive verdict & summary',
+          'Weight cards: feasibility, ROI, complexity, top risk',
+          'Key findings with strength / watch / critical status',
+          'Top 3 risks & recommended next steps',
+          'Downloadable PDF after human review',
+        ],
+      },
       expert: {
         tier: 'expert',
         name: 'Expert-Reviewed Report',
@@ -67,12 +87,24 @@ export function defaultPricing(): PricingConfig {
   };
 }
 
+/** Merge tiers missing from a stored document with the launch defaults. */
+function withDefaultTiers(stored: PricingConfig): PricingConfig {
+  const defaults = defaultPricing();
+  const tiers: PricingConfig['tiers'] = {
+    free: stored.tiers?.free ?? defaults.tiers.free,
+    detailed: stored.tiers?.detailed ?? defaults.tiers.detailed,
+    executive: stored.tiers?.executive ?? defaults.tiers.executive,
+    expert: stored.tiers?.expert ?? defaults.tiers.expert,
+  };
+  return { ...stored, tiers };
+}
+
 export async function getPricing(): Promise<PricingConfig> {
   try {
     const snap = await db().collection('config').doc('pricing').get();
     if (snap.exists) {
       const data = snap.data() as PricingConfig;
-      if (data?.tiers?.detailed && data?.tiers?.expert) return data;
+      if (data?.tiers?.detailed && data?.tiers?.expert) return withDefaultTiers(data);
     }
   } catch (err) {
     // eslint-disable-next-line no-console
@@ -83,16 +115,19 @@ export async function getPricing(): Promise<PricingConfig> {
 
 export async function updatePricing(
   detailedPriceUsd: number,
+  executivePriceUsd: number,
   expertPriceUsd: number,
   actorId: string
 ): Promise<PricingConfig> {
   const current = await getPricing();
+  const price = (tier: TierPricing, priceUsd: number): TierPricing => ({ ...tier, priceUsd });
   const updated: PricingConfig = {
     ...current,
     tiers: {
       ...current.tiers,
-      detailed: { ...current.tiers.detailed, priceUsd: detailedPriceUsd },
-      expert: { ...current.tiers.expert, priceUsd: expertPriceUsd },
+      detailed: price(current.tiers.detailed, detailedPriceUsd),
+      executive: price(current.tiers.executive, executivePriceUsd),
+      expert: price(current.tiers.expert, expertPriceUsd),
     },
     updatedAt: nowIso(),
     updatedBy: actorId,

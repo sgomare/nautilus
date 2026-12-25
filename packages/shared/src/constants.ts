@@ -12,6 +12,7 @@ export const ASSESSMENT_STATUSES = [
   'Awaiting Payment',
   'Paid',
   'Generating Detailed Report',
+  'Generating Executive Report',
   'Pending Human Review',
   'Changes Requested',
   'Approved',
@@ -27,8 +28,9 @@ export const STATUS_TRANSITIONS: Record<AssessmentStatus, AssessmentStatus[]> = 
   Analyzing: ['Preliminary Ready', 'Failed'],
   'Preliminary Ready': ['Awaiting Payment', 'Paid', 'Failed'],
   'Awaiting Payment': ['Paid', 'Preliminary Ready', 'Failed'],
-  Paid: ['Generating Detailed Report', 'Failed'],
+  Paid: ['Generating Detailed Report', 'Generating Executive Report', 'Failed'],
   'Generating Detailed Report': ['Pending Human Review', 'Failed'],
+  'Generating Executive Report': ['Pending Human Review', 'Failed'],
   'Pending Human Review': ['Approved', 'Changes Requested'],
   'Changes Requested': ['Pending Human Review', 'Failed'],
   Approved: ['Delivered'],
@@ -48,6 +50,7 @@ export const STATUS_LABELS: Record<AssessmentStatus, string> = {
   'Awaiting Payment': 'Awaiting payment',
   Paid: 'Paid',
   'Generating Detailed Report': 'Generating detailed report…',
+  'Generating Executive Report': 'Generating executive report…',
   'Pending Human Review': 'Pending human review',
   'Changes Requested': 'Changes requested',
   Approved: 'Approved',
@@ -61,6 +64,7 @@ export const IN_FLIGHT_STATUSES: AssessmentStatus[] = [
   'Analyzing',
   'Paid',
   'Generating Detailed Report',
+  'Generating Executive Report',
 ];
 
 export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
@@ -97,6 +101,8 @@ export const AUDIT_ACTIONS = {
   PAYMENT_SIMULATED: 'payment.simulated',
   DETAILED_STARTED: 'analysis.detailed_started',
   DETAILED_READY: 'analysis.detailed_ready',
+  EXECUTIVE_STARTED: 'analysis.executive_started',
+  EXECUTIVE_READY: 'analysis.executive_ready',
   REPORT_EDITED: 'report.edited',
   REPORT_APPROVED: 'report.approved',
   CHANGES_REQUESTED: 'report.changes_requested',
@@ -111,4 +117,5 @@ export const AUDIT_ACTIONS = {
 // ==============================================================================
 
 export const DEFAULT_DETAILED_PRICE_USD = 39;
+export const DEFAULT_EXECUTIVE_PRICE_USD = 29;
 export const DEFAULT_EXPERT_PRICE_USD = 149;

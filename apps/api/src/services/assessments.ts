@@ -5,6 +5,8 @@ import {
   type AssessmentStatus,
   type DetailedReport,
   type DetailedReportContent,
+  type ExecutiveReport,
+  type ExecutiveReportContent,
   type PreliminaryReport,
   type ReviewStatus,
 } from '@nautilus/shared';
@@ -12,7 +14,7 @@ import { db } from '../lib/firebase';
 import { ApiError } from '../utils/errors';
 import { nowIso } from '../utils/asyncHandler';
 import { logAudit } from './audit';
-import { generateDetailed, generatePreliminary } from './ai';
+import { generateDetailed, generateExecutive, generatePreliminary } from './ai';
 import { enqueueJob } from './jobs';
 import { sendEmail, templates } from './email';
 import { env } from '../config/env';
@@ -71,9 +73,28 @@ export async function latestDetailedReport(assessmentId: string): Promise<Detail
   return { id: doc.id, ...(doc.data() as Omit<DetailedReport, 'id'>) };
 }
 
+export async function latestExecutiveReport(assessmentId: string): Promise<ExecutiveReport | null> {
+  const snap = await db()
+    .collection('executiveReports')
+    .where('assessmentId', '==', assessmentId)
+    .orderBy('createdAt', 'desc')
+    .limit(1)
+    .get();
+  if (snap.empty) return null;
+  const doc = snap.docs[0];
+  return { id: doc.id, ...(doc.data() as Omit<ExecutiveReport, 'id'>) };
+}
+
 /** Merge AI-generated content with human reviewer edits. */
 export function effectiveContent(report: DetailedReport): DetailedReportContent {
   const base = report.aiGeneratedContent;
+  const edits = report.reviewerEditedContent ?? {};
+  return { ...base, ...edits };
+}
+
+/** Merge AI-generated executive content with human reviewer edits. */
+export function effectiveExecutiveContent(report: ExecutiveReport): ExecutiveReportContent {
+  const base = report.content;
   const edits = report.reviewerEditedContent ?? {};
   return { ...base, ...edits };
 }
@@ -316,6 +337,95 @@ export async function runDetailedAnalysis(
       await transitionAssessment(assessmentId, 'Failed', SYSTEM_ACTOR, {
         extraUpdates: { lastError: message.slice(0, 500) },
         metadata: { action: AUDIT_ACTIONS.ANALYSIS_FAILED, error: message.slice(0, 500), workflow: 'detailed' },
+      });
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/** Workflow C - paid executive brief. Triggered ONLY after verified payment.
+ *  Mirrors runDetailedAnalysis but writes to the executiveReports collection
+ *  and moves the assessment through 'Generating Executive Report'. `force` is
+ *  used by administrators for explicit regeneration. */
+export async function runExecutiveAnalysis(
+  assessmentId: string,
+  options: { force?: boolean } = {}
+): Promise<void> {
+  try {
+    const assessment = await getAssessment(assessmentId);
+
+    // Duplicate-generation guard: never regenerate over an existing report
+    // unless explicitly forced by an administrator.
+    const existing = await latestExecutiveReport(assessmentId);
+    if (existing && !options.force) {
+      // eslint-disable-next-line no-console
+      console.log(`[analysis] Executive report already exists for ${assessmentId}; skipping duplicate generation.`);
+      return;
+    }
+    if (existing && options.force) {
+      if (existing.pdfPath) {
+        const { deleteFiles } = await import('./storage');
+        await deleteFiles([existing.pdfPath]);
+      }
+      await db().collection('executiveReports').doc(existing.id).delete();
+    }
+
+    if (!options.force && assessment.status !== 'Paid' && assessment.status !== 'Failed') {
+      throw new Error(`Executive analysis requires a Paid assessment (current status: ${assessment.status})`);
+    }
+
+    if (assessment.status !== 'Generating Executive Report') {
+      await transitionAssessment(assessmentId, 'Generating Executive Report', SYSTEM_ACTOR, {
+        metadata: { action: options.force ? AUDIT_ACTIONS.REGENERATED : AUDIT_ACTIONS.EXECUTIVE_STARTED },
+      });
+    }
+
+    const preliminary = await latestPreliminaryReport(assessmentId);
+    const result = await generateExecutive(assessment, preliminary);
+
+    const now = nowIso();
+    const report: Omit<ExecutiveReport, 'id'> = {
+      assessmentId,
+      content: result.data as unknown as ExecutiveReportContent,
+      rawResponse: safeStringify(result.raw),
+      usage: result.usage,
+      reviewerEditedContent: null,
+      reviewerNotes: '',
+      reviewStatus: 'pending' satisfies ReviewStatus,
+      reviewerId: null,
+      reviewComments: [],
+      pdfPath: null,
+      downloadToken: null,
+      downloadTokenExpiresAt: null,
+      approvedAt: null,
+      approvedBy: null,
+      deliveredAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const reportRef = await db().collection('executiveReports').add(report);
+
+    await transitionAssessment(assessmentId, 'Pending Human Review', SYSTEM_ACTOR, {
+      metadata: { action: AUDIT_ACTIONS.EXECUTIVE_READY, reportId: reportRef.id },
+    });
+
+    // Notify administrators/reviewers (never the customer - report is not approved yet).
+    const adminEmails = env.adminEmails;
+    if (adminEmails.length > 0) {
+      await sendEmail({
+        ...templates.reviewQueueNotification(assessment.title, assessmentId, 'Executive Report'),
+        to: adminEmails,
+      });
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    // eslint-disable-next-line no-console
+    console.error(`[analysis] Executive analysis failed for ${assessmentId}:`, err);
+    try {
+      await transitionAssessment(assessmentId, 'Failed', SYSTEM_ACTOR, {
+        extraUpdates: { lastError: message.slice(0, 500) },
+        metadata: { action: AUDIT_ACTIONS.ANALYSIS_FAILED, error: message.slice(0, 500), workflow: 'executive' },
       });
     } catch {
       // ignore

@@ -1,4 +1,4 @@
-import type { DetailedAiOutput, PreliminaryAiOutput } from '@nautilus/shared';
+import type { DetailedAiOutput, PreliminaryAiOutput, ExecutiveAiOutput } from '@nautilus/shared';
 
 // ==============================================================================
 // Deterministic dev fixtures used when AI_MOCK=true. They exercise the full
@@ -208,6 +208,8 @@ export function mockDetailedOutput(): DetailedAiOutput {
         'Centralized logging/metrics/tracing',
       ],
       migrationNotes: 'Phase changes to avoid big-bang migration; keep synchronous paths untouched until AI workers prove stable.',
+      mermaidDiagram:
+        'flowchart TD\n  LB[Load Balancer] --> API[API Servers]\n  API --> Q[Queue / Event Bus NEW]\n  Q --> W[AI Worker Tier NEW]\n  W --> FS[Feature Store NEW]\n  API --> DB[(PostgreSQL)]\n  DB --> REPL[(Replica NEW)]\n  DB -->|CDC| WH[(Warehouse)]\n  FS --> WH\n  API --> OBS[Observability Stack NEW]\n  subgraph Added\n    Q\n    W\n    FS\n    REPL\n    OBS\n  end',
     },
     technologyRecommendations: [
       {
@@ -363,5 +365,57 @@ export function mockDetailedOutput(): DetailedAiOutput {
         'Team capacity and skills',
       ],
     },
+  };
+}
+
+export function mockExecutiveOutput(): ExecutiveAiOutput {
+  return {
+    headline: 'AI adoption is feasible on the current architecture, but cost and scaling gaps need attention first.',
+    summary:
+      'The three-tier design is sound for the stated objective and can support an AI workload with modest changes. The main constraints are cost visibility (no infrastructure spend was provided) and the lack of an async tier for AI jobs. Addressing both before committing to a full build keeps risk low. [MOCK DATA - development fixture]',
+    cards: [
+      {
+        label: 'Technical feasibility',
+        value: 'High',
+        detail: 'Existing three-tier stack supports AI workloads with an added async tier.',
+      },
+      {
+        label: 'ROI potential',
+        value: 'Cannot Determine',
+        detail: 'No infrastructure cost or workload data provided; figures would be estimates.',
+      },
+      {
+        label: 'Implementation complexity',
+        value: 'Medium',
+        detail: 'Queue, worker tier, and DB replica are the main additions.',
+      },
+      {
+        label: 'Top risk',
+        value: 'Uncontrolled LLM spend',
+        detail: 'Without cost caps and caching, token costs can outgrow savings.',
+      },
+      {
+        label: 'Time to value',
+        value: '3-5 phases',
+        detail: 'Pilot first, then scale once cost and latency are measured.',
+      },
+    ],
+    keyFindings: [
+      { finding: 'Three-tier core is suitable for AI workloads.', status: 'strength' },
+      { finding: 'No async tier for AI jobs yet.', status: 'watch' },
+      { finding: 'Database has no replica or failover.', status: 'critical' },
+      { finding: 'Cost baseline missing from inputs.', status: 'watch' },
+    ],
+    topRisks: [
+      { risk: 'LLM costs exceed budget without caching and caps.', impact: 'High' },
+      { risk: 'Single database is a failure point during AI load.', impact: 'High' },
+      { risk: 'No observability to measure AI job success.', impact: 'Medium' },
+    ],
+    recommendedNextSteps: [
+      'Provide infrastructure cost and workload figures.',
+      'Run a scoped AI pilot behind a queue.',
+      'Add DB replica before scaling AI load.',
+      'Define cost caps and caching policy.',
+    ],
   };
 }

@@ -66,6 +66,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // --- Executive reports (paid, concise) --------------------------------------------
+    // Same approval-gated visibility as detailed reports.
+    match /executiveReports/{reportId} {
+      allow read: if isStaff() ||
+        (signedIn() &&
+          resource.data.reviewStatus == 'approved' &&
+          get(/databases/$(database)/documents/assessments/$(resource.data.assessmentId)).data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
     // --- Payments ----------------------------------------------------------------------
     match /payments/{paymentId} {
       allow read: if isStaff() || ownsAssessment(resource.data.assessmentId);

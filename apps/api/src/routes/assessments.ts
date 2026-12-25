@@ -19,6 +19,7 @@ import {
   createAssessment,
   getAssessment,
   latestDetailedReport,
+  latestExecutiveReport,
   latestPreliminaryReport,
   runPreliminaryAnalysis,
   submitAssessment,
@@ -51,9 +52,10 @@ router.get(
     const items: AssessmentSummary[] = await Promise.all(
       snap.docs.map(async (doc) => {
         const assessment = { id: doc.id, ...(doc.data() as Omit<Assessment, 'id'>) };
-        const [preliminary, detailed, paidPayment] = await Promise.all([
+        const [preliminary, detailed, executive, paidPayment] = await Promise.all([
           db().collection('preliminaryReports').where('assessmentId', '==', assessment.id).limit(1).get(),
           db().collection('detailedReports').where('assessmentId', '==', assessment.id).limit(1).get(),
+          db().collection('executiveReports').where('assessmentId', '==', assessment.id).limit(1).get(),
           db()
             .collection('payments')
             .where('assessmentId', '==', assessment.id)
@@ -62,13 +64,19 @@ router.get(
             .get(),
         ]);
         const detailedData = detailed.empty ? null : (detailed.docs[0].data() as { reviewStatus?: string; deliveredAt?: string });
+        const executiveData = executive.empty ? null : (executive.docs[0].data() as { reviewStatus?: string; deliveredAt?: string });
         return {
           ...assessment,
           hasPreliminary: !preliminary.empty,
           hasDetailed: !detailed.empty,
+          hasExecutive: !executive.empty,
           detailedReviewStatus: detailedData?.reviewStatus as AssessmentSummary['detailedReviewStatus'],
+          executiveReviewStatus: executiveData?.reviewStatus as AssessmentSummary['executiveReviewStatus'],
           paymentStatus: paidPayment.empty ? undefined : 'paid',
-          reportAvailable: Boolean(detailedData && detailedData.reviewStatus === 'approved'),
+          reportAvailable: Boolean(
+            (detailedData && detailedData.reviewStatus === 'approved') ||
+              (executiveData && executiveData.reviewStatus === 'approved')
+          ),
         };
       })
     );
@@ -99,15 +107,18 @@ router.get(
     const assessment = await getAssessment(req.params.id);
     assertCanAccess(req.user!, assessment);
 
-    const [preliminary, detailed] = await Promise.all([
+    const [preliminary, detailed, executive] = await Promise.all([
       latestPreliminaryReport(assessment.id),
       latestDetailedReport(assessment.id),
+      latestExecutiveReport(assessment.id),
     ]);
 
-    // Customers only see detailed content after human approval.
+    // Customers only see report content after human approval.
     const isStaff = req.user!.role === 'administrator' || req.user!.role === 'reviewer';
     const detailedVisible =
       detailed && (isStaff || detailed.reviewStatus === 'approved') ? detailed : null;
+    const executiveVisible =
+      executive && (isStaff || executive.reviewStatus === 'approved') ? executive : null;
 
     res.json({
       assessment,
@@ -121,6 +132,18 @@ router.get(
               reviewStatus: detailed.reviewStatus,
               approvedAt: detailed.approvedAt,
               deliveredAt: detailed.deliveredAt,
+              contentHidden: true,
+            }
+          : null,
+      executive: executiveVisible
+        ? { ...executiveVisible, rawResponse: undefined }
+        : executive
+          ? {
+              id: executive.id,
+              assessmentId: executive.assessmentId,
+              reviewStatus: executive.reviewStatus,
+              approvedAt: executive.approvedAt,
+              deliveredAt: executive.deliveredAt,
               contentHidden: true,
             }
           : null,
@@ -451,7 +474,7 @@ router.delete(
     if (assessment.file) paths.push(assessment.file.path);
 
     const batch = db().batch();
-    for (const collection of ['preliminaryReports', 'detailedReports', 'payments', 'auditLogs']) {
+    for (const collection of ['preliminaryReports', 'detailedReports', 'executiveReports', 'payments', 'auditLogs']) {
       const snap = await db().collection(collection).where('assessmentId', '==', assessment.id).get();
       snap.docs.forEach((d) => batch.delete(d.ref));
     }

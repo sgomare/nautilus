@@ -43,6 +43,7 @@ export type AssessmentStatus =
   | 'Awaiting Payment'
   | 'Paid'
   | 'Generating Detailed Report'
+  | 'Generating Executive Report'
   | 'Pending Human Review'
   | 'Changes Requested'
   | 'Approved'

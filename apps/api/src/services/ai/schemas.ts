@@ -8,6 +8,7 @@
 type Schema = Record<string, unknown>;
 
 const str = (description: string): Schema => ({ type: 'STRING', description });
+const nullableStr = (description: string): Schema => ({ type: 'STRING', description, nullable: true });
 const num = (description: string): Schema => ({ type: 'NUMBER', description });
 const int = (description: string): Schema => ({ type: 'INTEGER', description });
 const bool = (description: string): Schema => ({ type: 'BOOLEAN', description });
@@ -179,8 +180,11 @@ export const detailedResponseSchema: Schema = obj(
         keyComponents: arr(str('A key component of the target architecture.'), 'Key components.'),
         proposedChanges: arr(str('A change from current to target.'), 'Proposed changes.'),
         migrationNotes: str('Migration considerations.'),
+        mermaidDiagram: nullableStr(
+          'Valid Mermaid "flowchart TD" source refining the customer presented architecture (keep customer components as nodes, mark additions with " [NEW]" labels). Use null when no concrete improvement opportunity exists.'
+        ),
       },
-      ['description', 'keyComponents', 'proposedChanges', 'migrationNotes']
+      ['description', 'keyComponents', 'proposedChanges', 'migrationNotes', 'mermaidDiagram']
     ),
     technologyRecommendations: arr(
       obj(
@@ -297,4 +301,48 @@ export const detailedResponseSchema: Schema = obj(
     'assumptions',
     'dataQuality',
   ]
+);
+
+// ---------------------------------------------------------------------------
+// Workflow C - executive brief (concise, card-based)
+// ---------------------------------------------------------------------------
+
+export const executiveResponseSchema: Schema = obj(
+  {
+    headline: str('One-line overall verdict (<= 20 words).'),
+    summary: str('3-5 sentence summary of the reasoning behind the verdict (<= 120 words).'),
+    cards: arr(
+      obj(
+        {
+          label: str('Short card label (<= 6 words), e.g. "Technical feasibility".'),
+          value: str('Short rating or figure shown large, e.g. "Medium", "3 major risks", "Unknown".'),
+          detail: str('One-sentence supporting detail (<= 25 words). Never invent financial figures.'),
+        },
+        ['label', 'value', 'detail']
+      ),
+      'Weight cards (4-6): technical feasibility, ROI potential, implementation complexity, top risk, one business-specific finding.'
+    ),
+    keyFindings: arr(
+      obj(
+        {
+          finding: str('One-line finding (<= 20 words).'),
+          status: str('One of: strength, watch, critical.'),
+        },
+        ['finding', 'status']
+      ),
+      'Key findings with status (3-5).'
+    ),
+    topRisks: arr(
+      obj(
+        {
+          risk: str('The risk (<= 20 words).'),
+          impact: str('One of: Critical, High, Medium, Low.'),
+        },
+        ['risk', 'impact']
+      ),
+      'Top risks (exactly 3).'
+    ),
+    recommendedNextSteps: arr(str('An actionable next step (<= 20 words).'), 'Recommended next steps (3-5).'),
+  },
+  ['headline', 'summary', 'cards', 'keyFindings', 'topRisks', 'recommendedNextSteps']
 );

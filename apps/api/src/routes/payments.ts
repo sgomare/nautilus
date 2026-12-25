@@ -13,6 +13,7 @@ import {
   assertCanAccess,
   getAssessment,
   runDetailedAnalysis,
+  runExecutiveAnalysis,
   transitionAssessment,
 } from '../services/assessments';
 import { constructWebhookEvent, createCheckoutSession, stripeClient } from '../services/payments/stripe';
@@ -80,7 +81,12 @@ async function markPaidAndTrigger(payment: Payment, opts: { simulated: boolean; 
 
   // Best-effort payment confirmation email.
   const pricing = await getPricing();
-  const tierName = payment.productTier === 'expert' ? pricing.tiers.expert.name : pricing.tiers.detailed.name;
+  const tierName =
+    payment.productTier === 'expert'
+      ? pricing.tiers.expert.name
+      : payment.productTier === 'executive'
+        ? pricing.tiers.executive.name
+        : pricing.tiers.detailed.name;
   const userSnap = await db().collection('users').doc(payment.userId).get();
   const email = userSnap.exists ? (userSnap.data() as { email?: string }).email : undefined;
   if (email) {
@@ -90,9 +96,15 @@ async function markPaidAndTrigger(payment: Payment, opts: { simulated: boolean; 
     });
   }
 
-  // Trigger the detailed AI workflow (only from a verified paid state).
+  // Trigger the paid AI workflow for the purchased tier (only from a verified
+  // paid state). Executive purchases run the concise executive workflow; all
+  // other tiers run the detailed workflow.
   if (assessment.status === 'Paid' || assessment.status === 'Awaiting Payment' || assessment.status === 'Preliminary Ready') {
-    enqueueJob(() => runDetailedAnalysis(payment.assessmentId));
+    if (payment.productTier === 'executive') {
+      enqueueJob(() => runExecutiveAnalysis(payment.assessmentId));
+    } else {
+      enqueueJob(() => runDetailedAnalysis(payment.assessmentId));
+    }
   }
 }
 
@@ -105,11 +117,11 @@ router.post(
   sensitiveRateLimit,
   validate(checkoutSchema),
   asyncHandler(async (req, res) => {
-    const { tier } = req.validated as { tier: 'detailed' | 'expert' };
+    const { tier } = req.validated as { tier: 'detailed' | 'executive' | 'expert' };
     const assessment = await getAssessment(req.params.id);
     assertCanAccess(req.user!, assessment);
 
-    if (assessment.status === 'Paid' || assessment.status === 'Generating Detailed Report' || assessment.status === 'Pending Human Review' || assessment.status === 'Approved' || assessment.status === 'Delivered') {
+    if (assessment.status === 'Paid' || assessment.status === 'Generating Detailed Report' || assessment.status === 'Generating Executive Report' || assessment.status === 'Pending Human Review' || assessment.status === 'Approved' || assessment.status === 'Delivered') {
       throw ApiError.conflict('This assessment has already been paid for.');
     }
     if (assessment.status !== 'Preliminary Ready' && assessment.status !== 'Awaiting Payment') {
@@ -117,7 +129,8 @@ router.post(
     }
 
     const pricing = await getPricing();
-    const tierConfig = tier === 'expert' ? pricing.tiers.expert : pricing.tiers.detailed;
+    const tierConfig =
+      tier === 'expert' ? pricing.tiers.expert : tier === 'executive' ? pricing.tiers.executive : pricing.tiers.detailed;
 
     // Supersede any stale pending payments for this assessment.
     const stale = await db()
