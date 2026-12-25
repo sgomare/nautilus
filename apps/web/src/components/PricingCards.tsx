@@ -51,16 +51,16 @@ export function PricingCards({ ctaHref = '/register', compact = false }: { ctaHr
               {tier.priceUsd === 0 ? 'Free' : formatUsd(tier.priceUsd)}
               {tier.priceUsd > 0 && <span className="text-sm font-medium text-slate-500"> / report</span>}
             </p>
-            <p className="mt-1.5 flex-1 text-xs leading-snug text-slate-600">{tier.description}</p>
-            <ul className="mt-2 space-y-1">
+            <p className="mt-2 flex-1 text-[13px] leading-snug text-slate-600 lg:text-sm">{tier.description}</p>
+            <ul className="mt-2 space-y-1 lg:space-y-1.5">
               {tier.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-xs leading-snug text-slate-700">
+                <li key={f} className="flex items-start gap-2 text-[13px] leading-snug text-slate-700 lg:text-sm">
                   <span className="mt-0.5 text-green-600">✓</span>
                   <span>{f}</span>
                 </li>
               ))}
             </ul>
-            <Link href={ctaHref} className={`mt-3 w-full ${featured ? 'btn-primary' : 'btn-secondary'}`}>
+            <Link href={ctaHref} className={`mt-4 w-full ${featured ? 'btn-primary' : 'btn-secondary'}`}>
               {key === 'free' ? 'Start free assessment' : `Get ${tier.name}`}
             </Link>
           </div>

@@ -38,19 +38,27 @@ export default function PricingPage() {
 
   return (
     <Shell>
-      <section className="bg-gradient-to-b from-navy-950 to-navy-900 py-5 text-center text-white sm:py-8">
-        <div className="container-page">
-          <h1 className="text-3xl font-bold sm:text-4xl">Simple, transparent pricing</h1>
-          <p className="mx-auto mt-2 max-w-2xl text-navy-100">
-            Start with a free AI assessment. Upgrade only if it convinces you - and every paid report is validated by a
-            human expert before delivery.
-          </p>
-        </div>
-      </section>
+      {/* Hero + pricing cards fill exactly the first screen (100vh minus the
+          sticky h-16 nav), so the FAQ always starts below the fold regardless
+          of viewport width/height. On short viewports the block simply grows
+          and the page scrolls a little. */}
+      <div className="flex min-h-[calc(100vh-4rem)] flex-col">
+        <section className="bg-gradient-to-b from-navy-950 to-navy-900 py-5 text-center text-white sm:py-10">
+          <div className="container-page">
+            <h1 className="text-3xl font-bold sm:text-4xl">Simple, transparent pricing</h1>
+            <p className="mx-auto mt-2 max-w-2xl text-navy-100">
+              Start with a free AI assessment. Upgrade only if it convinces you - and every paid report is validated by
+              a human expert before delivery.
+            </p>
+          </div>
+        </section>
 
-      <section className="container-page py-4 sm:py-6">
-        <PricingCards ctaHref={ctaHref} />
-      </section>
+        <section className="flex flex-1 items-center py-4 sm:py-8">
+          <div className="container-page w-full">
+            <PricingCards ctaHref={ctaHref} />
+          </div>
+        </section>
+      </div>
 
       <section className="bg-white py-16">
         <div className="container-page max-w-3xl">
