@@ -93,7 +93,7 @@ export interface Assessment {
   file: ArchitectureFile | null;
   status: AssessmentStatus;
   /** Tier of the paid report purchased for this assessment (if any). */
-  purchasedTier?: 'detailed' | 'expert' | null;
+  purchasedTier?: 'detailed' | 'executive' | 'expert' | null;
   createdAt: string;
   updatedAt: string;
   submittedAt?: string;
@@ -106,7 +106,9 @@ export interface Assessment {
 export interface AssessmentSummary extends Assessment {
   hasPreliminary: boolean;
   hasDetailed: boolean;
+  hasExecutive: boolean;
   detailedReviewStatus?: ReviewStatus;
+  executiveReviewStatus?: ReviewStatus;
   paymentStatus?: PaymentStatus;
   reportAvailable: boolean;
 }
@@ -212,6 +214,9 @@ export interface TargetArchitecture {
   keyComponents: string[];
   proposedChanges: string[];
   migrationNotes: string;
+  /** Mermaid flowchart refining the customer's presented architecture.
+   *  Rendered live on the web; embedded as a source block in the PDF. */
+  mermaidDiagram?: string;
 }
 
 export interface TechnologyRecommendation {
@@ -336,6 +341,64 @@ export type EffectiveDetailedReport = DetailedReport & {
 };
 
 // ---------------------------------------------------------------------------
+// Executive (paid, concise) report - Workflow C
+// ------------------------------------------------------------------------------
+// Executive-grade deliverable: a one-line verdict, a short summary, a few
+// weight cards, key findings with status, top risks and next steps. Stored in
+// the executiveReports collection; review/lifecycle fields mirror DetailedReport.
+// ---------------------------------------------------------------------------
+
+export type ReportKind = 'detailed' | 'executive';
+
+export interface ExecutiveCard {
+  label: string;
+  value: string;
+  detail: string;
+}
+
+export interface ExecutiveKeyFinding {
+  finding: string;
+  status: 'strength' | 'watch' | 'critical';
+}
+
+export interface ExecutiveTopRisk {
+  risk: string;
+  impact: Severity;
+}
+
+export interface ExecutiveReportContent {
+  headline: string;
+  summary: string;
+  cards: ExecutiveCard[];
+  keyFindings: ExecutiveKeyFinding[];
+  topRisks: ExecutiveTopRisk[];
+  recommendedNextSteps: string[];
+}
+
+export interface ExecutiveReport {
+  id: string;
+  assessmentId: string;
+  content: ExecutiveReportContent;
+  reviewerEditedContent?: Partial<ExecutiveReportContent> | null;
+  reviewerNotes?: string;
+  reviewStatus: ReviewStatus;
+  reviewerId?: string | null;
+  reviewComments: ReviewComment[];
+  pdfPath?: string | null;
+  downloadToken?: string | null;
+  downloadTokenExpiresAt?: string | null;
+  approvedAt?: string | null;
+  approvedBy?: string | null;
+  deliveredAt?: string | null;
+  rawResponse: unknown;
+  usage: AiUsage;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type EffectiveExecutiveReport = ExecutiveReport & { content: ExecutiveReportContent };
+
+// ---------------------------------------------------------------------------
 // Payments
 // ---------------------------------------------------------------------------
 
@@ -347,7 +410,7 @@ export interface Payment {
   assessmentId: string;
   amount: number;
   currency: string;
-  productTier: 'detailed' | 'expert';
+  productTier: 'detailed' | 'executive' | 'expert';
   stripeSessionId?: string | null;
   stripePaymentIntentId?: string | null;
   paymentStatus: PaymentStatus;
@@ -381,7 +444,7 @@ export interface AuditLog {
 // ---------------------------------------------------------------------------
 
 export interface TierPricing {
-  tier: 'free' | 'detailed' | 'expert';
+  tier: 'free' | 'detailed' | 'executive' | 'expert';
   name: string;
   priceUsd: number;
   currency: 'usd';
@@ -394,6 +457,7 @@ export interface PricingConfig {
   tiers: {
     free: TierPricing;
     detailed: TierPricing;
+    executive: TierPricing;
     expert: TierPricing;
   };
   updatedAt: string;

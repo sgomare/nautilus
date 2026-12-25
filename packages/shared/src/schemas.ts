@@ -57,7 +57,7 @@ export const REQUIRED_CONTEXT_FIELDS = ['industry', 'businessObjective', 'cloudP
 // --- Payments ---------------------------------------------------------------------
 
 export const checkoutSchema = z.object({
-  tier: z.enum(['detailed', 'expert']),
+  tier: z.enum(['detailed', 'executive', 'expert']),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
@@ -78,18 +78,33 @@ export const adminReportEditSchema = z.object({
 });
 export type AdminReportEditInput = z.infer<typeof adminReportEditSchema>;
 
+export const adminExecutiveReportEditSchema = z.object({
+  reviewerNotes: optionalTrimmed(8000),
+  comment: optionalTrimmed(4000),
+  content: z
+    .object({
+      headline: z.string().max(2000).optional(),
+      summary: z.string().max(4000).optional(),
+      recommendedNextSteps: z.array(z.string().max(2000)).max(20).optional(),
+      reviewerNotesOverride: z.string().max(8000).optional(),
+    })
+    .optional(),
+});
+export type AdminExecutiveReportEditInput = z.infer<typeof adminExecutiveReportEditSchema>;
+
 export const requestChangesSchema = z.object({
   message: trimmed(5, 4000),
 });
 export type RequestChangesInput = z.infer<typeof requestChangesSchema>;
 
 export const regenerateSchema = z.object({
-  reportType: z.enum(['preliminary', 'detailed']),
+  reportType: z.enum(['preliminary', 'detailed', 'executive']),
 });
 export type RegenerateInput = z.infer<typeof regenerateSchema>;
 
 export const pricingUpdateSchema = z.object({
   detailedPriceUsd: z.number().min(1).max(100_000),
+  executivePriceUsd: z.number().min(1).max(100_000),
   expertPriceUsd: z.number().min(1).max(100_000),
 });
 export type PricingUpdateInput = z.infer<typeof pricingUpdateSchema>;
