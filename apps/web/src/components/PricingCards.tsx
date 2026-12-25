@@ -45,7 +45,9 @@ export function PricingCards({ ctaHref = '/register', compact = false }: { ctaHr
   return (
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4 xl:gap-4">
       {tiers.map((tier) => {
-        const featured = tier.tier === 'detailed';
+        // The Executive tier is the flagship (human expert review included),
+        // so it carries the "Most popular" badge rather than the entry tier.
+        const featured = tier.tier === 'executive';
         return (
           <div
             key={tier.tier}
